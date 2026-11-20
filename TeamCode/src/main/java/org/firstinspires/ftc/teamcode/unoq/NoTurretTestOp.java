@@ -62,9 +62,7 @@ public class NoTurretTestOp extends LinearOpMode {
         Robot robot = RobotProfiles.forActiveConfig();
         MecanumDrive drive = new MecanumDrive(hardwareMap, new Pose2d(0, 0, 0));
         Mechanisms mechanisms = robot.mechanisms.create(hardwareMap);
-        UnoQ unoq = hardwareMap.get(UnoQ.class, "unoq");
-
-        UnoQLink link = new UnoQLink(unoq);
+        UnoQLink link = UnoQLink.open(hardwareMap);   // runs without the UNO Q too (status ABSENT)
         UnoQRobotState state = link.state;
         state.opMode = UnoQRobotState.MODE_NO_TURRET_TEST;
 

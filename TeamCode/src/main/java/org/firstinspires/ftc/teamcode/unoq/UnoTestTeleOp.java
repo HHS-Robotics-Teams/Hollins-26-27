@@ -31,7 +31,8 @@ import java.util.Locale;
  *
  *   left stick: drive / strafe   right stick: turn   left bumper: slow   RIGHT BUMPER: hold to allow firing
  *
- * Config: I2C device "UNO Q Vision" named "unoq" (see UnoQ).
+ * Config: I2C device "UNO Q Vision" named "unoq" (see UnoQ). Optional: without it the op mode drives
+ * normally and never fires.
  */
 @TeleOp(name = "UnoTestTeleOp", group = "UNO Q")
 public class UnoTestTeleOp extends LinearOpMode {
@@ -43,10 +44,8 @@ public class UnoTestTeleOp extends LinearOpMode {
         Robot robot = RobotProfiles.forActiveConfig();
         MecanumDrive drive = new MecanumDrive(hardwareMap, new Pose2d(0, 0, 0));
         Mechanisms mechanisms = robot.mechanisms.create(hardwareMap);
-        UnoQ unoq = hardwareMap.get(UnoQ.class, "unoq");
-        unoq.setFastBus(true);   // no faster on REV hubs (see M6), but harmless
-
-        UnoQLink link = new UnoQLink(unoq);
+        UnoQLink link = UnoQLink.open(hardwareMap);   // runs without the UNO Q too (status ABSENT)
+        if (link.isPresent()) link.device().setFastBus(true);   // no faster on REV hubs (see M6), but harmless
         UnoQRobotState state = link.state;
         state.opMode = UnoQRobotState.MODE_UNO_TEST_TELEOP;
 
