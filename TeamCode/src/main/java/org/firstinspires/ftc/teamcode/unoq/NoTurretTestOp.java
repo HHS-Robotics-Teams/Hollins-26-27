@@ -41,7 +41,7 @@ public class NoTurretTestOp extends LinearOpMode {
     static final int MAX_COMMAND_AGE_MS = 300;
     // Turn-to-heading: power = KP * error (deg), at least MIN_POWER outside TOLERANCE, at most MAX_POWER.
     static double KP_PER_DEG = 0.015;
-    static double MIN_POWER = 0.07;
+    static double MIN_POWER = 0.15;   // 0.07 stalled theCube 5.8 deg short (2026-11-20); 0.20 at 13 deg turned it
     static double MAX_POWER = 0.35;
     static double TOLERANCE_DEG = 1.0;
 
