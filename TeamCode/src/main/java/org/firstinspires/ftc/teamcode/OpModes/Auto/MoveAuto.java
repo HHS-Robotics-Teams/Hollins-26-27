@@ -1,9 +1,9 @@
 package org.firstinspires.ftc.teamcode.OpModes.Auto;
 
-import static org.firstinspires.ftc.teamcode.aProccedural.Components.backLeft;
-import static org.firstinspires.ftc.teamcode.aProccedural.Components.backRight;
-import static org.firstinspires.ftc.teamcode.aProccedural.Components.frontLeft;
-import static org.firstinspires.ftc.teamcode.aProccedural.Components.frontRight;
+import static org.firstinspires.ftc.teamcode.aProccedural.Components.leftBack;
+import static org.firstinspires.ftc.teamcode.aProccedural.Components.leftFront;
+import static org.firstinspires.ftc.teamcode.aProccedural.Components.rightBack;
+import static org.firstinspires.ftc.teamcode.aProccedural.Components.rightFront;
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.reset_Motors;
 
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
@@ -22,20 +22,20 @@ public class MoveAuto extends OpMode {
     }
     @Override
     public void start(){
-        frontLeft.setPower(.75);
-        frontRight.setPower(.75);
-        backLeft.setPower(.75);
-        backRight.setPower(.75);
+        leftFront.setPower(.75);
+        rightFront.setPower(.75);
+        leftBack.setPower(.75);
+        rightBack.setPower(.75);
         timeAtStart = getRuntime();
     }
 
     @Override
     public void loop() {
         if (getRuntime() > (timeAtStart + .5)) {
-            frontLeft.setPower(0);
-            frontRight.setPower(0);
-            backLeft.setPower(0);
-            backRight.setPower(0);
+            leftFront.setPower(0);
+            rightFront.setPower(0);
+            leftBack.setPower(0);
+            rightBack.setPower(0);
 
         }
     }

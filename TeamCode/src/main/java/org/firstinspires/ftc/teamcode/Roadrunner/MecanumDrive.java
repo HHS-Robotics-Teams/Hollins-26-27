@@ -1,8 +1,9 @@
-package org.firstinspires.ftc.teamcode;
+package org.firstinspires.ftc.teamcode.Roadrunner;
 
 import androidx.annotation.NonNull;
 
 import com.acmerobotics.dashboard.canvas.Canvas;
+import com.acmerobotics.dashboard.config.Config;
 import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 import com.acmerobotics.roadrunner.*;
 import com.acmerobotics.roadrunner.AngularVelConstraint;
@@ -32,61 +33,50 @@ import com.acmerobotics.roadrunner.ftc.RawEncoder;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.hardware.DcMotor;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
+import org.firstinspires.ftc.teamcode.Roadrunner.Localizer;
 import org.firstinspires.ftc.teamcode.messages.DriveCommandMessage;
 import org.firstinspires.ftc.teamcode.messages.MecanumCommandMessage;
 import org.firstinspires.ftc.teamcode.messages.MecanumLocalizerInputsMessage;
 import org.firstinspires.ftc.teamcode.messages.PoseMessage;
-import org.firstinspires.ftc.teamcode.robots.RobotProfiles;
 
 import java.lang.Math;
 import java.util.Arrays;
 import java.util.LinkedList;
 import java.util.List;
 
-// Params come from the robot profile matching the active config name (see robots/RobotProfiles).
-// Tune live in FTC Dashboard under that profile's class, e.g. TheCube.
+@Config
 public final class MecanumDrive {
     public static class Params {
-        // localizer: Pinpoint odometry if true, otherwise the drive motor encoders
-        public boolean usePinpoint = true;
-
-        // Pinpoint pods (only used when usePinpoint is true)
-        public double pinpointParYTicks = 3.0; // y position of the parallel pod (in tick units)
-        public double pinpointPerpXTicks = 4.0; // x position of the perpendicular pod (in tick units)
-        public boolean reversePinpointPar = false;
-        public boolean reversePinpointPerp = true;
-
-        // drive motor directions
-        public boolean reversefrontLeft = false;
-        public boolean reversebackLeft = false;
-        public boolean reversefrontRight = false;
-        public boolean reversebackRight = false;
-
-        public boolean reverseLeftFront = false;
-        public boolean reverseLeftBack = false;
-        public boolean reverseRightFront = false;
-        public boolean reverseRightBack = false;
-
         // IMU orientation
+        // TODO: fill in these values based on
         //   see https://ftc-docs.firstinspires.org/en/latest/programming_resources/imu/imu.html?highlight=imu#physical-hub-mounting
         public RevHubOrientationOnRobot.LogoFacingDirection logoFacingDirection =
                 RevHubOrientationOnRobot.LogoFacingDirection.LEFT;
         public RevHubOrientationOnRobot.UsbFacingDirection usbFacingDirection =
                 RevHubOrientationOnRobot.UsbFacingDirection.UP;
 
+        public boolean usePinpoint = false;
+        public boolean reverseRightFront = false;
+        public boolean reverseRightBack = false;
+        public boolean reverseLeftFront = false;
+        public boolean reverseLeftBack = false;
+        public double pinpointParYTicks = 0.0;
+        public double pinpointPerpXTicks = 0.0;
+        public boolean reversePinpointPar = false;
+        public boolean reversePinpointPerp = false;
+
         // drive model parameters
         public double inPerTick = 1;
         public double lateralInPerTick = inPerTick;
         public double trackWidthTicks = 0;
-
 
         // feedforward parameters (in tick units)
         public double kS = 0;
@@ -112,16 +102,21 @@ public final class MecanumDrive {
         public double headingVelGain = 0.0; // shared with turn
     }
 
-    // set from the active robot profile each time a MecanumDrive is constructed
     public static Params PARAMS = new Params();
 
-    public final MecanumKinematics kinematics;
+    public final MecanumKinematics kinematics = new MecanumKinematics(
+            PARAMS.inPerTick * PARAMS.trackWidthTicks, PARAMS.inPerTick / PARAMS.lateralInPerTick);
 
-    public final TurnConstraints defaultTurnConstraints;
-    public final VelConstraint defaultVelConstraint;
-    public final AccelConstraint defaultAccelConstraint;
+    public final TurnConstraints defaultTurnConstraints = new TurnConstraints(
+            PARAMS.maxAngVel, -PARAMS.maxAngAccel, PARAMS.maxAngAccel);
+    public final VelConstraint defaultVelConstraint =
+            new MinVelConstraint(Arrays.asList(
+                    kinematics.new WheelVelConstraint(PARAMS.maxWheelVel),
+                    new AngularVelConstraint(PARAMS.maxAngVel)
+            ));
+    public final AccelConstraint defaultAccelConstraint =
+            new ProfileAccelConstraint(PARAMS.minProfileAccel, PARAMS.maxProfileAccel);
 
-    public final DcMotorEx frontLeft, backLeft, backRight, frontRight;
     public final DcMotorEx leftFront, leftBack, rightBack, rightFront;
 
     public final VoltageSensor voltageSensor;
@@ -137,33 +132,24 @@ public final class MecanumDrive {
     private final DownsampledWriter mecanumCommandWriter = new DownsampledWriter("MECANUM_COMMAND", 50_000_000);
 
     public class DriveLocalizer implements Localizer {
-        public final Encoder frontLeft, backLeft, backRight, frontRight;
         public final Encoder leftFront, leftBack, rightBack, rightFront;
         public final IMU imu;
 
-        private int lastfrontLeftPos, lastbackLeftPos, lastbackRightPos, lastfrontRightPos;
+        private int lastLeftFrontPos, lastLeftBackPos, lastRightBackPos, lastRightFrontPos;
         private Rotation2d lastHeading;
         private boolean initialized;
         private Pose2d pose;
 
         public DriveLocalizer(Pose2d pose) {
-            frontLeft = new OverflowEncoder(new RawEncoder(MecanumDrive.this.frontLeft));
-            backLeft = new OverflowEncoder(new RawEncoder(MecanumDrive.this.backLeft));
-            backRight = new OverflowEncoder(new RawEncoder(MecanumDrive.this.backRight));
-            frontRight = new OverflowEncoder(new RawEncoder(MecanumDrive.this.frontRight));
-
-            leftFront = frontLeft;
-            leftBack = backLeft;
-            rightBack = backRight;
-            rightFront = frontRight;
+            leftFront = new OverflowEncoder(new RawEncoder(MecanumDrive.this.leftFront));
+            leftBack = new OverflowEncoder(new RawEncoder(MecanumDrive.this.leftBack));
+            rightBack = new OverflowEncoder(new RawEncoder(MecanumDrive.this.rightBack));
+            rightFront = new OverflowEncoder(new RawEncoder(MecanumDrive.this.rightFront));
 
             imu = lazyImu.get();
 
-            // RawEncoder ignores the motor's direction, so match the motor reverse flags
-            frontLeft.setDirection(direction(PARAMS.reversefrontLeft || PARAMS.reverseLeftFront));
-            backLeft.setDirection(direction(PARAMS.reversebackLeft || PARAMS.reverseLeftBack));
-            backRight.setDirection(direction(PARAMS.reversebackRight || PARAMS.reverseRightBack));
-            frontRight.setDirection(direction(PARAMS.reversefrontRight || PARAMS.reverseRightFront));
+            // TODO: reverse encoders if needed
+            //   leftFront.setDirection(DcMotorSimple.Direction.REVERSE);
 
             this.pose = pose;
         }
@@ -180,61 +166,55 @@ public final class MecanumDrive {
 
         @Override
         public PoseVelocity2d update() {
-            PositionVelocityPair frontLeftPosVel = frontLeft.getPositionAndVelocity();
-            PositionVelocityPair backLeftPosVel = backLeft.getPositionAndVelocity();
-            PositionVelocityPair backRightPosVel = backRight.getPositionAndVelocity();
-            PositionVelocityPair frontRightPosVel = frontRight.getPositionAndVelocity();
+            PositionVelocityPair leftFrontPosVel = leftFront.getPositionAndVelocity();
+            PositionVelocityPair leftBackPosVel = leftBack.getPositionAndVelocity();
+            PositionVelocityPair rightBackPosVel = rightBack.getPositionAndVelocity();
+            PositionVelocityPair rightFrontPosVel = rightFront.getPositionAndVelocity();
 
             YawPitchRollAngles angles = imu.getRobotYawPitchRollAngles();
 
             FlightRecorder.write("MECANUM_LOCALIZER_INPUTS", new MecanumLocalizerInputsMessage(
-                    frontLeftPosVel, backLeftPosVel, backRightPosVel, frontRightPosVel, angles));
+                    leftFrontPosVel, leftBackPosVel, rightBackPosVel, rightFrontPosVel, angles));
 
             Rotation2d heading = Rotation2d.exp(angles.getYaw(AngleUnit.RADIANS));
 
             if (!initialized) {
                 initialized = true;
 
-                lastfrontLeftPos = frontLeftPosVel.position;
-                lastbackLeftPos = backLeftPosVel.position;
-                lastbackRightPos = backRightPosVel.position;
-                lastfrontRightPos = frontRightPosVel.position;
+                lastLeftFrontPos = leftFrontPosVel.position;
+                lastLeftBackPos = leftBackPosVel.position;
+                lastRightBackPos = rightBackPosVel.position;
+                lastRightFrontPos = rightFrontPosVel.position;
 
                 lastHeading = heading;
 
-                return new PoseVelocity2d(new Vector2d(0, 0), 0);
+                return new PoseVelocity2d(new Vector2d(0.0, 0.0), 0.0);
             }
 
-            int frontLeftPosDelta = frontLeftPosVel.position - lastfrontLeftPos;
-            int backLeftPosDelta = backLeftPosVel.position - lastbackLeftPos;
-            int backRightPosDelta = backRightPosVel.position - lastbackRightPos;
-            int frontRightPosDelta = frontRightPosVel.position - lastfrontRightPos;
-
             double headingDelta = heading.minus(lastHeading);
-
             Twist2dDual<Time> twist = kinematics.forward(new MecanumKinematics.WheelIncrements<>(
-                    new DualNum<>(new double[]{
-                            frontLeftPosDelta,
-                            frontLeftPosVel.velocity,
-                    }),
-                    new DualNum<>(new double[]{
-                            backLeftPosDelta,
-                            backLeftPosVel.velocity,
-                    }),
-                    new DualNum<>(new double[]{
-                            backRightPosDelta,
-                            backRightPosVel.velocity,
-                    }),
-                    new DualNum<>(new double[]{
-                            frontRightPosDelta,
-                            frontRightPosVel.velocity,
-                    })
+                    new DualNum<Time>(new double[]{
+                            (leftFrontPosVel.position - lastLeftFrontPos),
+                            leftFrontPosVel.velocity,
+                    }).times(PARAMS.inPerTick),
+                    new DualNum<Time>(new double[]{
+                            (leftBackPosVel.position - lastLeftBackPos),
+                            leftBackPosVel.velocity,
+                    }).times(PARAMS.inPerTick),
+                    new DualNum<Time>(new double[]{
+                            (rightBackPosVel.position - lastRightBackPos),
+                            rightBackPosVel.velocity,
+                    }).times(PARAMS.inPerTick),
+                    new DualNum<Time>(new double[]{
+                            (rightFrontPosVel.position - lastRightFrontPos),
+                            rightFrontPosVel.velocity,
+                    }).times(PARAMS.inPerTick)
             ));
 
-            lastfrontLeftPos = frontLeftPosVel.position;
-            lastbackLeftPos = backLeftPosVel.position;
-            lastbackRightPos = backRightPosVel.position;
-            lastfrontRightPos = frontRightPosVel.position;
+            lastLeftFrontPos = leftFrontPosVel.position;
+            lastLeftBackPos = leftBackPosVel.position;
+            lastRightBackPos = rightBackPosVel.position;
+            lastRightFrontPos = rightFrontPosVel.position;
 
             lastHeading = heading;
 
@@ -248,21 +228,6 @@ public final class MecanumDrive {
     }
 
     public MecanumDrive(HardwareMap hardwareMap, Pose2d pose) {
-        PARAMS = RobotProfiles.forActiveConfig().drive;
-
-        kinematics = new MecanumKinematics(
-                PARAMS.inPerTick * PARAMS.trackWidthTicks, PARAMS.inPerTick / PARAMS.lateralInPerTick);
-
-        defaultTurnConstraints = new TurnConstraints(
-                PARAMS.maxAngVel, -PARAMS.maxAngAccel, PARAMS.maxAngAccel);
-        defaultVelConstraint =
-                new MinVelConstraint(Arrays.asList(
-                        kinematics.new WheelVelConstraint(PARAMS.maxWheelVel),
-                        new AngularVelConstraint(PARAMS.maxAngVel)
-                ));
-        defaultAccelConstraint =
-                new ProfileAccelConstraint(PARAMS.minProfileAccel, PARAMS.maxProfileAccel);
-
         LynxFirmware.throwIfModulesAreOutdated(hardwareMap);
 
         for (LynxModule module : hardwareMap.getAll(LynxModule.class)) {
@@ -271,26 +236,25 @@ public final class MecanumDrive {
 
         // TODO: make sure your config has motors with these names (or change them)
         //   see https://ftc-docs.firstinspires.org/en/latest/hardware_and_software_configuration/configuring/index.html
-        frontLeft = hardwareMap.get(DcMotorEx.class, "frontleft");
-        backLeft = hardwareMap.get(DcMotorEx.class, "backleft");
-        backRight = hardwareMap.get(DcMotorEx.class, "backright");
-        frontRight = hardwareMap.get(DcMotorEx.class, "frontright");
 
-        leftFront = frontLeft;
-        leftBack = backLeft;
-        rightBack = backRight;
-        rightFront = frontRight;
 
-        frontLeft.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        backLeft.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        backRight.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        frontRight.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        leftFront = hardwareMap.get(DcMotorEx.class, "frontleft");
+        leftBack = hardwareMap.get(DcMotorEx.class, "backleft");
+        rightBack = hardwareMap.get(DcMotorEx.class, "backright");
+        rightFront = hardwareMap.get(DcMotorEx.class, "frontright");
 
-        // verify with MecanumMotorDirectionDebugger
-        //leftFront.setDirection(direction(PARAMS.reverseLeftFront));
-        //leftBack.setDirection(direction(PARAMS.reverseLeftBack));
-        rightFront.setDirection(direction(PARAMS.reverseRightFront));
-        rightBack.setDirection(direction(PARAMS.reverseRightBack));
+        leftFront.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        leftBack.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        rightBack.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        rightFront.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+
+        // TODO: reverse motor directions if needed
+        //   leftFront.setDirection(DcMotorSimple.Direction.REVERSE);
+
+        leftFront.setDirection(DcMotorSimple.Direction.REVERSE);
+        rightFront.setDirection(DcMotorSimple.Direction.FORWARD);
+        leftBack.setDirection(DcMotorSimple.Direction.REVERSE);
+        rightBack.setDirection(DcMotorSimple.Direction.FORWARD);
 
         // TODO: make sure your config has an IMU with this name (can be BNO or BHI)
         //   see https://ftc-docs.firstinspires.org/en/latest/hardware_and_software_configuration/configuring/index.html
@@ -299,17 +263,9 @@ public final class MecanumDrive {
 
         voltageSensor = hardwareMap.voltageSensor.iterator().next();
 
-        if (PARAMS.usePinpoint) {
-            localizer = new PinpointLocalizer(hardwareMap, PARAMS, pose);
-        } else {
-            localizer = new DriveLocalizer(pose);
-        }
+        localizer = new PinpointLocalizer(hardwareMap, PARAMS.inPerTick, pose);
 
         FlightRecorder.write("MECANUM_PARAMS", PARAMS);
-    }
-
-    private static DcMotorSimple.Direction direction(boolean reversed) {
-        return reversed ? DcMotorSimple.Direction.REVERSE : DcMotorSimple.Direction.FORWARD;
     }
 
     public void setDrivePowers(PoseVelocity2d powers) {
@@ -321,10 +277,10 @@ public final class MecanumDrive {
             maxPowerMag = Math.max(maxPowerMag, power.value());
         }
 
-        frontLeft.setPower(wheelVels.leftFront.get(0) / maxPowerMag);
-        backLeft.setPower(wheelVels.leftBack.get(0) / maxPowerMag);
-        backRight.setPower(wheelVels.rightBack.get(0) / maxPowerMag);
-        frontRight.setPower(wheelVels.rightFront.get(0) / maxPowerMag);
+        leftFront.setPower(wheelVels.leftFront.get(0) / maxPowerMag);
+        leftBack.setPower(wheelVels.leftBack.get(0) / maxPowerMag);
+        rightBack.setPower(wheelVels.rightBack.get(0) / maxPowerMag);
+        rightFront.setPower(wheelVels.rightFront.get(0) / maxPowerMag);
     }
 
     public final class FollowTrajectoryAction implements Action {
@@ -359,10 +315,10 @@ public final class MecanumDrive {
             }
 
             if (t >= timeTrajectory.duration) {
-                frontLeft.setPower(0);
-                backLeft.setPower(0);
-                backRight.setPower(0);
-                frontRight.setPower(0);
+                leftFront.setPower(0);
+                leftBack.setPower(0);
+                rightBack.setPower(0);
+                rightFront.setPower(0);
 
                 return false;
             }
@@ -384,18 +340,18 @@ public final class MecanumDrive {
 
             final MotorFeedforward feedforward = new MotorFeedforward(PARAMS.kS,
                     PARAMS.kV / PARAMS.inPerTick, PARAMS.kA / PARAMS.inPerTick);
-            double frontLeftPower = feedforward.compute(wheelVels.leftFront) / voltage;
-            double backLeftPower = feedforward.compute(wheelVels.leftBack) / voltage;
-            double backRightPower = feedforward.compute(wheelVels.rightBack) / voltage;
-            double frontRightPower = feedforward.compute(wheelVels.rightFront) / voltage;
+            double leftFrontPower = feedforward.compute(wheelVels.leftFront) / voltage;
+            double leftBackPower = feedforward.compute(wheelVels.leftBack) / voltage;
+            double rightBackPower = feedforward.compute(wheelVels.rightBack) / voltage;
+            double rightFrontPower = feedforward.compute(wheelVels.rightFront) / voltage;
             mecanumCommandWriter.write(new MecanumCommandMessage(
-                    voltage, frontLeftPower, backLeftPower, backRightPower, frontRightPower
+                    voltage, leftFrontPower, leftBackPower, rightBackPower, rightFrontPower
             ));
 
-            frontLeft.setPower(frontLeftPower);
-            backLeft.setPower(backLeftPower);
-            backRight.setPower(backRightPower);
-            frontRight.setPower(frontRightPower);
+            leftFront.setPower(leftFrontPower);
+            leftBack.setPower(leftBackPower);
+            rightBack.setPower(rightBackPower);
+            rightFront.setPower(rightFrontPower);
 
             p.put("x", localizer.getPose().position.x);
             p.put("y", localizer.getPose().position.y);
@@ -411,10 +367,10 @@ public final class MecanumDrive {
             drawPoseHistory(c);
 
             c.setStroke("#4CAF50");
-            Drawing.drawRobot(c, txWorldTarget.value());
+            org.firstinspires.ftc.teamcode.Roadrunner.Drawing.drawRobot(c, txWorldTarget.value());
 
             c.setStroke("#3F51B5");
-            Drawing.drawRobot(c, localizer.getPose());
+            org.firstinspires.ftc.teamcode.Roadrunner.Drawing.drawRobot(c, localizer.getPose());
 
             c.setStroke("#4CAF50FF");
             c.setStrokeWidth(1);
@@ -451,10 +407,10 @@ public final class MecanumDrive {
             }
 
             if (t >= turn.duration) {
-                frontLeft.setPower(0);
-                backLeft.setPower(0);
-                backRight.setPower(0);
-                frontRight.setPower(0);
+                leftFront.setPower(0);
+                leftBack.setPower(0);
+                rightBack.setPower(0);
+                rightFront.setPower(0);
 
                 return false;
             }
@@ -475,24 +431,24 @@ public final class MecanumDrive {
             double voltage = voltageSensor.getVoltage();
             final MotorFeedforward feedforward = new MotorFeedforward(PARAMS.kS,
                     PARAMS.kV / PARAMS.inPerTick, PARAMS.kA / PARAMS.inPerTick);
-            double frontLeftPower = feedforward.compute(wheelVels.leftFront) / voltage;
-            double backLeftPower = feedforward.compute(wheelVels.leftBack) / voltage;
-            double backRightPower = feedforward.compute(wheelVels.rightBack) / voltage;
-            double frontRightPower = feedforward.compute(wheelVels.rightFront) / voltage;
+            double leftFrontPower = feedforward.compute(wheelVels.leftFront) / voltage;
+            double leftBackPower = feedforward.compute(wheelVels.leftBack) / voltage;
+            double rightBackPower = feedforward.compute(wheelVels.rightBack) / voltage;
+            double rightFrontPower = feedforward.compute(wheelVels.rightFront) / voltage;
             mecanumCommandWriter.write(new MecanumCommandMessage(
-                    voltage, frontLeftPower, backLeftPower, backRightPower, frontRightPower
+                    voltage, leftFrontPower, leftBackPower, rightBackPower, rightFrontPower
             ));
 
-            frontLeft.setPower(feedforward.compute(wheelVels.leftFront) / voltage);
-            backLeft.setPower(feedforward.compute(wheelVels.leftBack) / voltage);
-            backRight.setPower(feedforward.compute(wheelVels.rightBack) / voltage);
-            frontRight.setPower(feedforward.compute(wheelVels.rightFront) / voltage);
+            leftFront.setPower(feedforward.compute(wheelVels.leftFront) / voltage);
+            leftBack.setPower(feedforward.compute(wheelVels.leftBack) / voltage);
+            rightBack.setPower(feedforward.compute(wheelVels.rightBack) / voltage);
+            rightFront.setPower(feedforward.compute(wheelVels.rightFront) / voltage);
 
             Canvas c = p.fieldOverlay();
             drawPoseHistory(c);
 
             c.setStroke("#4CAF50");
-            Drawing.drawRobot(c, txWorldTarget.value());
+            org.firstinspires.ftc.teamcode.Roadrunner.Drawing.drawRobot(c, txWorldTarget.value());
 
             c.setStroke("#3F51B5");
             Drawing.drawRobot(c, localizer.getPose());

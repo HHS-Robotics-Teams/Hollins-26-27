@@ -8,10 +8,11 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 
 public class Components {
-            public static DcMotor frontLeft;
-            public static DcMotor frontRight;
-            public static DcMotor backLeft;
-            public static DcMotor backRight;
+            public static DcMotor leftFront;
+            public static DcMotorEx rightFront;
+            public static DcMotorEx leftBack;
+            public static DcMotorEx rightBack;
+
             public static DcMotor turret;
 
             public static DcMotorEx launcher;
@@ -27,18 +28,26 @@ public class Components {
 
             public static void initComponents(HardwareMap hardwareMap) {
                 //Initialize Drive Motors
-                frontLeft = hardwareMap.get(DcMotor.class, "frontleft");
-                frontRight = hardwareMap.get(DcMotor.class, "frontright");
-                backLeft = hardwareMap.get(DcMotor.class, "backleft");
-                backRight = hardwareMap.get(DcMotor.class, "backright");
+                leftFront = hardwareMap.get(DcMotorEx.class, "frontleft");
+                rightFront = hardwareMap.get(DcMotorEx.class, "frontright");
+                leftBack = hardwareMap.get(DcMotorEx.class, "backleft");
+                rightBack = hardwareMap.get(DcMotorEx.class, "backright");
 
-                frontLeft.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-                frontRight.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-                backLeft.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-                backRight.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+                leftFront.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+                rightFront.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+                leftBack.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+                rightBack.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
-                frontRight.setDirection(DcMotorSimple.Direction.REVERSE);
-                backRight.setDirection(DcMotorSimple.Direction.REVERSE);
+
+                leftFront.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+                rightFront.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+                leftBack.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+                rightBack.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+
+                leftFront.setDirection(DcMotorSimple.Direction.REVERSE);
+                rightFront.setDirection(DcMotorSimple.Direction.FORWARD);
+                leftBack.setDirection(DcMotorSimple.Direction.REVERSE);
+                rightBack.setDirection(DcMotorSimple.Direction.FORWARD);
 
                 //Initialize Turret motor
                 turret = hardwareMap.get(DcMotor.class, "turret");

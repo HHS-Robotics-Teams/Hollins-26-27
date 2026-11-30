@@ -1,9 +1,9 @@
 package org.firstinspires.ftc.teamcode.Util;
 
-import static org.firstinspires.ftc.teamcode.aProccedural.Components.frontLeft;
-import static org.firstinspires.ftc.teamcode.aProccedural.Components.frontRight;
-import static org.firstinspires.ftc.teamcode.aProccedural.Components.backLeft;
-import static org.firstinspires.ftc.teamcode.aProccedural.Components.backRight;
+import static org.firstinspires.ftc.teamcode.aProccedural.Components.leftBack;
+import static org.firstinspires.ftc.teamcode.aProccedural.Components.leftFront;
+import static org.firstinspires.ftc.teamcode.aProccedural.Components.rightBack;
+import static org.firstinspires.ftc.teamcode.aProccedural.Components.rightFront;
 import static java.lang.Math.abs;
 import static java.lang.Math.max;
 
@@ -26,10 +26,10 @@ public class TeleOpDrive {
         double denominator = max((abs(forward) + abs(strafes) + abs(rotates)), 1);
 
         //Setting Powers
-        frontLeft.setPower((forward + strafes + rotates) / denominator);
-        frontRight.setPower((forward - strafes - rotates) / denominator);
-        backLeft.setPower((forward - strafes + rotates) / denominator);
-        backRight.setPower((forward + strafes - rotates) / denominator);
+        leftFront.setPower((forward + strafes + rotates) / denominator);
+        rightFront.setPower((forward - strafes - rotates) / denominator);
+        leftBack.setPower((forward - strafes + rotates) / denominator);
+        rightBack.setPower((forward + strafes - rotates) / denominator);
     }
 
 }
