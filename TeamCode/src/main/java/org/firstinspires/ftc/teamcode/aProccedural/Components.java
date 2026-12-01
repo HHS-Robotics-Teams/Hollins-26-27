@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.aProccedural;
 
+import static org.firstinspires.ftc.teamcode.aProccedural.Constants.reset_Motors;
+
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
@@ -82,7 +84,11 @@ public class Components {
                 intakeLift = hardwareMap.get(Servo.class, "intakeLift");
                 depollenatorLeft = hardwareMap.get(Servo.class, "depollenatorLeft");
                 depollenatorRight = hardwareMap.get(Servo.class, "depollenatorRight");
-
-
             }
+
+            public static void initComponents(HardwareMap hardwareMap, boolean resetMotors) {
+                initComponents(hardwareMap);
+                if (resetMotors) reset_Motors();
+            }
+
         }

@@ -18,8 +18,7 @@ public class fourplusMP extends OpMode {
 
     @Override
     public void init() {
-        Components.initComponents(hardwareMap);
-        reset_Motors();
+        Components.initComponents(hardwareMap, true);
         launcherSM = new LauncherStateMachine();
         turretSM = new TurretStateMachine();
     }
