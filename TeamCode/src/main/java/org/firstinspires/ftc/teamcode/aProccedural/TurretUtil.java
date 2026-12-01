@@ -58,7 +58,7 @@ public class TurretUtil {
         if (delta <= margin) return 0;
 
         if (delta <= TURRET_SLOWDOWN_THRESHOLD) power = calculatePower();
-        return (angleFromTag > ANGLE_FROM_CAMERA) ? delta : -1 * delta;
+        return (angleFromTag > ANGLE_FROM_CAMERA) ? power : -1 * power;
     }
 
     // TODO pid it if you want
