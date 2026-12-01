@@ -19,6 +19,7 @@ public class TurretUtil {
     private int RANGE_THRESHOLD = 25;
     private int TURRET_SLOWDOWN_THRESHOLD = 70; //margin in ticks
 
+    private doubel TURRET_SLOWDOWN_FACTOR = 4;
     private double NEAR_MARGIN = 3; //margin in angle units
     private double FAR_MARGIN = NEAR_MARGIN * 0.75;
     private double ANGLE_FROM_CAMERA = 0;
@@ -63,7 +64,7 @@ public class TurretUtil {
 
     // TODO pid it if you want
     private double calculatePower(double delta) {
-        return delta *= delta / TURRET_SLOWDOWN_THRESHOLD;
+        return delta *= delta / TURRET_SLOWDOWN_FACTOR;
     }
 
 }
