@@ -31,6 +31,7 @@ public class TurretUtil {
 
     public void init(boolean debug) {
         this.debug = debug;
+        init();
     }
 
 
