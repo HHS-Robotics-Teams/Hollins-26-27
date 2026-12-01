@@ -62,6 +62,9 @@ public class TurretStateMachine {
     }
 
     public void setState(State newState) {
+        if(currentState == newState) {
+            return;
+        }
         this.currentState = newState;
         switch (newState) {
             case FORWARD:
