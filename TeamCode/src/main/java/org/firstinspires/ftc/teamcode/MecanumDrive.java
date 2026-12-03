@@ -65,13 +65,13 @@ public final class MecanumDrive {
         public boolean reversePinpointPerp = true;
 
         // drive motor directions
-        public boolean reversefrontLeft = false;
-        public boolean reversebackLeft = false;
+        public boolean reversefrontLeft = true;
+        public boolean reversebackLeft = true;
         public boolean reversefrontRight = false;
         public boolean reversebackRight = false;
 
-        public boolean reverseLeftFront = false;
-        public boolean reverseLeftBack = false;
+        public boolean reverseLeftFront = true;
+        public boolean reverseLeftBack = true;
         public boolean reverseRightFront = false;
         public boolean reverseRightBack = false;
 
@@ -83,15 +83,15 @@ public final class MecanumDrive {
                 RevHubOrientationOnRobot.UsbFacingDirection.UP;
 
         // drive model parameters
-        public double inPerTick = 1;
+        public double inPerTick = .0020193621191423;
         public double lateralInPerTick = inPerTick;
-        public double trackWidthTicks = 0;
+        public double trackWidthTicks = 4787.885079010797;
 
 
         // feedforward parameters (in tick units)
-        public double kS = 0;
-        public double kV = 0;
-        public double kA = 0;
+        public double kS = 1.9975753190271348;
+        public double kV = 0.0002825022720367804;
+        public double kA = 0.000004;
 
         // path profile parameters (in inches)
         public double maxWheelVel = 50;
@@ -103,13 +103,13 @@ public final class MecanumDrive {
         public double maxAngAccel = Math.PI;
 
         // path controller gains
-        public double axialGain = 0.0;
-        public double lateralGain = 0.0;
-        public double headingGain = 0.0; // shared with turn
+        public double axialGain = 15;
+        public double lateralGain = 12;
+        public double headingGain = 24; // shared with turn
 
-        public double axialVelGain = 0.0;
-        public double lateralVelGain = 0.0;
-        public double headingVelGain = 0.0; // shared with turn
+        public double axialVelGain = 1.25;
+        public double lateralVelGain = 1.5;
+        public double headingVelGain = 0.25; // shared with turn
     }
 
     // set from the active robot profile each time a MecanumDrive is constructed
@@ -287,10 +287,10 @@ public final class MecanumDrive {
         frontRight.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
         // verify with MecanumMotorDirectionDebugger
-        //leftFront.setDirection(direction(PARAMS.reverseLeftFront));
-        //leftBack.setDirection(direction(PARAMS.reverseLeftBack));
-        rightFront.setDirection(direction(PARAMS.reverseRightFront));
-        rightBack.setDirection(direction(PARAMS.reverseRightBack));
+        leftFront.setDirection(direction(PARAMS.reverseLeftFront));
+        leftBack.setDirection(direction(PARAMS.reverseLeftBack));
+        //rightFront.setDirection(direction(PARAMS.reverseRightFront));
+        //rightBack.setDirection(direction(PARAMS.reverseRightBack));
 
         // TODO: make sure your config has an IMU with this name (can be BNO or BHI)
         //   see https://ftc-docs.firstinspires.org/en/latest/hardware_and_software_configuration/configuring/index.html

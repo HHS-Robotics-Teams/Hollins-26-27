@@ -12,8 +12,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.UnnormalizedAngleUnit;
 
 import java.util.Objects;
-@Disabled
-@Deprecated
+
 // Pod offsets and directions come from the robot profile (MecanumDrive.Params).
 public final class PinpointLocalizer implements Localizer {
     public final GoBildaPinpointDriver driver;
