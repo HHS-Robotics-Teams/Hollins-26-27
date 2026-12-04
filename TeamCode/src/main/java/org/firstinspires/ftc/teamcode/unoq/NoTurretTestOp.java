@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.unoq;
 
+import com.acmerobotics.dashboard.config.Config;
 import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 import com.acmerobotics.roadrunner.Action;
 import com.acmerobotics.roadrunner.Pose2d;
@@ -36,14 +37,17 @@ import java.util.Locale;
  * turret target, so the UNO Q page shows the aim the same way it will for a turret.
  *
  * Shown on the Driver Station only for theCube ("NoTurretTestOp [cube]").
+ * The turn-to-heading numbers are live-tunable in FTC Dashboard under "NoTurretTestOp".
  */
+@Config
 public class NoTurretTestOp extends LinearOpMode {
     static final int MAX_COMMAND_AGE_MS = 300;
     // Turn-to-heading: power = KP * error (deg), at least MIN_POWER outside TOLERANCE, at most MAX_POWER.
-    static double KP_PER_DEG = 0.015;
-    static double MIN_POWER = 0.07;
-    static double MAX_POWER = 0.35;
-    static double TOLERANCE_DEG = 1.0;
+    // Public static, not final: FTC Dashboard (@Config) can change them while the op mode runs.
+    public static double KP_PER_DEG = 0.015;
+    public static double MIN_POWER = 0.07;
+    public static double MAX_POWER = 0.35;
+    public static double TOLERANCE_DEG = 1.0;
 
     @OpModeRegistrar
     public static void register(OpModeManager manager) {
