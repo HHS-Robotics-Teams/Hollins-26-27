@@ -13,8 +13,18 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-export JAVA_HOME="${JAVA_HOME:-C:/Users/bruce/.jdks/jbr-21.0.11}"
-ADB="${ADB:-C:/Users/bruce/AppData/Local/Android/Sdk/platform-tools/adb}"
+# JDK: an existing JAVA_HOME wins; otherwise use Android Studio's bundled JBR (JDK 25 as of Studio 2026),
+# whichever install folder this laptop has. gradle/gradle-daemon-jvm.properties pins the daemon to JDK 25.
+if [[ -z "${JAVA_HOME:-}" || ! -x "$JAVA_HOME/bin/java" && ! -x "$JAVA_HOME/bin/java.exe" ]]; then
+  for jdk in "C:/Program Files/Android/Android Studio2/jbr" \
+             "C:/Program Files/Android/Android Studio/jbr" \
+             "/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
+             "$HOME/android-studio/jbr"; do
+    if [[ -x "$jdk/bin/java" || -x "$jdk/bin/java.exe" ]]; then export JAVA_HOME="$jdk"; break; fi
+  done
+fi
+[[ -n "${JAVA_HOME:-}" ]] || { echo "!! No JDK found: set JAVA_HOME to Android Studio's jbr folder" >&2; exit 1; }
+ADB="${ADB:-${ANDROID_HOME:-$HOME/AppData/Local/Android/Sdk}/platform-tools/adb}"
 INSTALL=0
 [[ "${1:-}" == "--install" ]] && INSTALL=1
 

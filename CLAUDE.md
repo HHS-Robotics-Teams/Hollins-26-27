@@ -6,9 +6,13 @@ Team reference doc (configs, tuning results, field map):
 https://claude.ai/code/artifact/e06bb36f-11e8-4ca1-8ced-bda90ed1090b
 
 ## Build and deploy
-- Build from the command line with the JDK Android Studio uses:
-  `JAVA_HOME=C:/Users/bruce/.jdks/jbr-21.0.11 ./gradlew assembleDebug`
-  (`C:\Program Files\Android\Android Studio\jbr` is a broken leftover install; the real IDE is `Android Studio2`.)
+- JDK: **25**, the JBR bundled with Android Studio (2026-12-04; replaced the old `.jdks/jbr-21.0.11`, now gone).
+  `gradle/gradle-daemon-jvm.properties` pins the Gradle daemon to JDK 25 so every laptop builds the same way.
+- Build from the command line with Android Studio's JBR. The install folder differs per laptop
+  (`Android Studio2` on Bruce's main laptop, usually `Android Studio` elsewhere):
+  `JAVA_HOME="C:/Program Files/Android/Android Studio2/jbr" ./gradlew assembleDebug`
+  (PowerShell: `$env:JAVA_HOME='C:/Program Files/Android/Android Studio2/jbr'; .\gradlew.bat assembleDebug`).
+  `tools/meet-build.sh` finds the JBR by itself if `JAVA_HOME` is not set.
 - MeepMeep: `./gradlew :MeepMeepTesting:run`, or the run arrow on `main()` in `MeepMeepTesting.java`.
 - Deploy with Android Studio Run over USB. Wi-Fi to the Control Hub cuts the laptop's internet.
 - FTC Dashboard over USB, keeping internet: `adb forward tcp:8080 tcp:8080` and `adb forward tcp:8000 tcp:8000`,
