@@ -93,7 +93,7 @@ public class M1_Telop extends OpMode {
 
         if (input.y.down()) {
             //spinTheDexer(90);
-            spindexer.setPower(-.2);
+            spindexer.setPower(1);
             //spindexer.setTargetPosition(spindexer.getCurrerntPosition()+50);
             telemetry.addData("y pressed?", input.y.down());
             telemetry.addData("motor power", spindexer.getPower());
@@ -101,12 +101,15 @@ public class M1_Telop extends OpMode {
         }
         if (input.y.up()) {
             spindexer.setPower(0);
+
             telemetry.addData("y unpressed? ", input.y.up());
             telemetry.addData("motor power ", spindexer.getPower());
             telemetry.update();
         }
         if (input.x.down()) {
-            spindexerTest.spinTheDexerLikeCrazy();
+            //spindexerTest.spinTheDexerLikeCrazy();
+            spindexer.setPower(1);
+            launcher.setPower(-.6);
             telemetry.addData("x pressed? ", input.x.down());
             telemetry.addData("motor power ", spindexer.getPower());
             telemetry.update();
