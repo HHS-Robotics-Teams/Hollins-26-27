@@ -52,7 +52,7 @@ public class CompDriveV1 extends OpMode {
         input.pollGamepad(gamepad1);
 
         // Drivetrain controls
-        TeleOpDrive.run(gamepad1.left_stick_y, -gamepad1.left_stick_x * 1, -gamepad1.right_stick_x);
+        TeleOpDrive.run(-gamepad1.left_stick_y, gamepad1.left_stick_x * 1, gamepad1.right_stick_x);
 
         // --- Turret Preset Positions (D-Pad via TurretStateMachine) ---
         if (input.dpad_up.down()) {
