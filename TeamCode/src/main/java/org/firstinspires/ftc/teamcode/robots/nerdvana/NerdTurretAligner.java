@@ -6,15 +6,19 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.RobotLog;
 
 import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
+import org.firstinspires.ftc.robotcore.external.hardware.camera.controls.ExposureControl;
 import org.firstinspires.ftc.teamcode.Util.AprilTagHelper;
 import org.firstinspires.ftc.teamcode.Util.AprilTagMethod;
 import org.firstinspires.ftc.teamcode.aProccedural.TurretStateMachine;
 import org.firstinspires.ftc.teamcode.field.Alliance;
+import org.firstinspires.ftc.vision.VisionPortal;
 import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 
 import java.util.ArrayDeque;
 import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Aims nerdvana's turret at the alliance's HIVE SCORING tag cluster, seen by a webcam MOUNTED ON THE TURRET.
@@ -52,14 +56,20 @@ public final class NerdTurretAligner {
     /** The camera cable allows this much turret travel each way from straight ahead (cable in the middle). */
     public static double CABLE_LIMIT_DEG = 170;
 
-    // Arducam OV9281 (serial UC762) at 640x480: the UNO Q's 800x600 calibration x 0.8 (same field of view)
-    public static int CAMERA_WIDTH = 640, CAMERA_HEIGHT = 480;
-    public static double CAMERA_FX = 556.04, CAMERA_FY = 558.04, CAMERA_CX = 350.96, CAMERA_CY = 241.05;
+    // Arducam OV9281 (serial UC762): the size, lens calibration and exposure that work on the UNO Q
+    public static int CAMERA_WIDTH = 800, CAMERA_HEIGHT = 600;
+    public static double CAMERA_FX = 695.05, CAMERA_FY = 697.55, CAMERA_CX = 438.70, CAMERA_CY = 301.31;
+    public static int EXPOSURE_MS = 4;
+    /** 1 = search the full picture. The SDK's default of 3 shrinks the HIVE tags (about 35 px wide at 65 in,
+     *  and half that tall) below what it can find. */
+    public static float DECIMATION = 1;
 
     /** Opens the turret camera. Throws if it is not in the config or cannot be opened. */
     public static AprilTagHelper openCamera(HardwareMap hardwareMap) {
-        return new AprilTagHelper(hardwareMap, CAMERA_NAME, CAMERA_WIDTH, CAMERA_HEIGHT,
+        AprilTagHelper helper = new AprilTagHelper(hardwareMap, CAMERA_NAME, CAMERA_WIDTH, CAMERA_HEIGHT,
                 CAMERA_FX, CAMERA_FY, CAMERA_CX, CAMERA_CY);
+        helper.aprilTag.setDecimation(DECIMATION);
+        return helper;
     }
 
     /** Opens the turret camera if it is in the config AND plugged into the Control Hub; otherwise null. */
@@ -92,6 +102,8 @@ public final class NerdTurretAligner {
 
     private final ElapsedTime sinceSeen = new ElapsedTime();
     private AprilTagDetection lastUsedFrame = null;
+    private boolean cameraSet = false;
+    private String cameraNote = "starting";
     private boolean everSeen = false;
     private Status status = Status.OFF;
     private double bearingDeg = Double.NaN, rangeIn = Double.NaN;
@@ -110,6 +122,7 @@ public final class NerdTurretAligner {
      * Always tracks the tag (for telemetry); only moves the turret while active.
      */
     public Status update(boolean active) {
+        setUpCamera();
         long now = System.nanoTime();
         history.addLast(new long[]{now, turretSM.getCurrentPosition()});
         while (now - history.peekFirst()[0] > HISTORY_NS) history.removeFirst();
@@ -172,6 +185,31 @@ public final class NerdTurretAligner {
                     || (cluster == bestCluster && d.ftcPose.range < best.ftcPose.range)) best = d;
         }
         return best;
+    }
+
+    /** Once the camera streams: short fixed exposure, so tags don't blur or wash out. Called every loop; acts once. */
+    public void setUpCamera() {
+        if (cameraSet || camera.visionPortal == null
+                || camera.visionPortal.getCameraState() != VisionPortal.CameraState.STREAMING) return;
+        cameraSet = true;
+        try {
+            ExposureControl exposure = camera.visionPortal.getCameraControl(ExposureControl.class);
+            boolean manual = exposure.setMode(ExposureControl.Mode.Manual);
+            boolean set = exposure.setExposure(EXPOSURE_MS, TimeUnit.MILLISECONDS);
+            cameraNote = manual && set ? "exposure " + EXPOSURE_MS + " ms" : "exposure NOT set";
+        } catch (RuntimeException e) {
+            cameraNote = "exposure NOT set: " + e.getMessage();
+        }
+    }
+
+    /** One telemetry line: camera state, frame rate, exposure, and everything detected (wanted or not). */
+    public String describeCamera() {
+        if (camera.visionPortal == null) return "closed";
+        StringBuilder seen = new StringBuilder();
+        List<AprilTagDetection> detections = camera.getDetections();
+        if (detections != null) for (AprilTagDetection d : detections) seen.append("  ").append(AprilTagMethod.describe(d));
+        return String.format(Locale.US, "%s  %.0f fps  %s  sees:%s", camera.visionPortal.getCameraState(),
+                camera.visionPortal.getFps(), cameraNote, seen.length() == 0 ? " nothing" : seen);
     }
 
     /** Turret ticks at a past time (nearest sample); the current position if there is none. */

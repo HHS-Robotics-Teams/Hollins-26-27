@@ -103,6 +103,8 @@ public class CompDriveV2UNO extends OpMode {
     // the same camera plugged into the Control Hub instead: both null when it isn't
     private AprilTagHelper webcam;
     private NerdTurretAligner webcamAligner;
+    private final ElapsedTime initTimer = new ElapsedTime();
+    private boolean frameSaved = false;
     private String trackNote = "off";
 
     private enum Learn { IDLE, MOVE_A, SAMPLE_A, MOVE_B, SAMPLE_B, CENTER, DONE, FAILED }
@@ -141,8 +143,23 @@ public class CompDriveV2UNO extends OpMode {
 
         link = UnoQLink.open(hardwareMap);
         link.state.opMode = UnoQRobotState.MODE_COMP_DRIVE_V2_UNO;
+        initTimer.reset();
         link.start(() -> linkStopped);   // runs from init, so the UNO Q sees the robot before start
         if (learnedTicksPerDeg != 0) learnNote = String.format(Locale.US, "learned earlier: %.2f ticks/deg", learnedTicksPerDeg);
+    }
+
+    @Override
+    public void init_loop() {
+        if (webcamAligner == null) return;
+        for (LynxModule hub : hubs) hub.clearBulkCache();
+        webcamAligner.update(false);
+        // one picture per INIT, to check what the camera sees: /sdcard/VisionPortal-nerd-turret.png
+        if (!frameSaved && initTimer.seconds() > 4) {
+            webcam.visionPortal.saveNextFrameRaw("nerd-turret");
+            frameSaved = true;
+        }
+        telemetry.addData("Control Hub camera", webcamAligner.describeCamera());
+        telemetry.update();
     }
 
     @Override
@@ -289,6 +306,7 @@ public class CompDriveV2UNO extends OpMode {
                 learnedTicksPerDeg != 0 ? "learned" : "default", yawDeg, imu == null ? " (no imu)" : ""));
         telemetry.addData("UNO Q command", UnoQLink.describe(cmd, MAX_COMMAND_AGE_MS));
         telemetry.addData("UNO Q link", link.describe());
+        if (webcamAligner != null) telemetry.addData("Camera", webcamAligner.describeCamera());
         telemetry.addData("Control Hub camera", webcamAligner == null ? "not plugged in"
                 : !webcamAligner.isTagVisible() ? "no tag"
                 : String.format(Locale.US, "%s  bearing %.1f deg  range %.1f in", webcamAligner.getSeenName(),
