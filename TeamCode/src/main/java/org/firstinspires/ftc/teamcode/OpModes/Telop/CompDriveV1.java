@@ -13,9 +13,11 @@ import static org.firstinspires.ftc.teamcode.aProccedural.Constants.intake_low;
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.reset_Motors;
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.spinUpTime;
 
+import com.acmerobotics.roadrunner.Pose2d;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
+import org.firstinspires.ftc.teamcode.MecanumDrive;
 import org.firstinspires.ftc.teamcode.Util.TeleOpDrive;
 import org.firstinspires.ftc.teamcode.aProccedural.Components;
 import org.firstinspires.ftc.teamcode.aProccedural.Input;
@@ -28,9 +30,10 @@ public class CompDriveV1 extends OpMode {
     private Input input;
     private LauncherStateMachine launcherSM;
     private TurretStateMachine turretSM;
+    private MecanumDrive drive;
 
-    private boolean intakeLiftUp ;
-    private boolean depollenatorExtended ;
+    private boolean intakeLiftUp;
+    private boolean depollenatorExtended;
 
     @Override
     public void init() {
@@ -40,7 +43,9 @@ public class CompDriveV1 extends OpMode {
         input = new Input();
         launcherSM = new LauncherStateMachine();
         turretSM = new TurretStateMachine();
+        drive = new MecanumDrive(hardwareMap, new Pose2d(0, 0, 0));
     }
+
     @Override
     public void start() {
         intakeLiftUp = true;
@@ -51,10 +56,13 @@ public class CompDriveV1 extends OpMode {
     public void loop() {
         input.pollGamepad(gamepad1);
 
+        // Update localizer pose estimate
+        drive.updatePoseEstimate();
+
         // Drivetrain controls
         TeleOpDrive.run(-gamepad1.left_stick_y, gamepad1.left_stick_x * 1, gamepad1.right_stick_x);
 
-        // --- Turret Preset Positions (D-Pad via TurretStateMachine) ---
+        // --- Turret Preset & Tracking Controls (D-Pad & X/Square) ---
         if (input.dpad_up.down()) {
             turretSM.setState(TurretStateMachine.State.FORWARD);
         } else if (input.dpad_left.down()) {
@@ -63,6 +71,14 @@ public class CompDriveV1 extends OpMode {
             turretSM.setState(TurretStateMachine.State.RIGHT);
         } else if (input.dpad_down.down()) {
             turretSM.setState(TurretStateMachine.State.BACKWARD);
+        } else if (input.square_X.down() || input.x.down()) {
+            // Square / X Button -> Toggle / Set Turret to track center Hive (0, 0)
+            turretSM.setState(TurretStateMachine.State.TRACK_HIVE);
+        }
+
+        // If in TRACK_HIVE state, continuously calculate angle to (0,0) based on current robot pose
+        if (turretSM.getState() == TurretStateMachine.State.TRACK_HIVE) {
+            turretSM.trackHive(drive.localizer.getPose());
         }
 
         // Keep Launcher state machine informed of active target position
@@ -118,12 +134,13 @@ public class CompDriveV1 extends OpMode {
         telemetry.addData("Spun Up", launcherSM.isSpunUp());
         telemetry.addData("Turret Target Pos", turretSM.getTargetPosition());
         telemetry.addData("Turret Current Pos", turretSM.getCurrentPosition());
-        telemetry.addData("Turret Bounds", "[%d to %d]", TurretStateMachine.TURRET_MIN_LIMIT, TurretStateMachine.TURRET_MAX_LIMIT);
+        telemetry.addData("Turret Bounds", "[%d to %d]", TurretStateMachine.getMinLimit(), TurretStateMachine.getMaxLimit());
+        telemetry.addData("Robot Pose", "x: %.1f, y: %.1f, deg: %.1f",
+                drive.localizer.getPose().position.x,
+                drive.localizer.getPose().position.y,
+                Math.toDegrees(drive.localizer.getPose().heading.toDouble()));
         telemetry.addData("Intake Lift High", intakeLiftUp);
-        telemetry.addData("Intake Lift Pos", intakeLift != null ? intakeLift.getPosition() : 0);
         telemetry.addData("Depollenator Extended", depollenatorExtended);
-        telemetry.addData("Depollenator Left Pos", depollenatorLeft != null ? depollenatorLeft.getPosition() : 0);
-        telemetry.addData("Depollenator Right Pos", depollenatorRight != null ? depollenatorRight.getPosition() : 0);
         telemetry.addData("Intake Reversed", launcherSM.isIntakeReversed());
         telemetry.addData("Launcher Velocity", launcher.getVelocity());
         telemetry.addData("Spin up Timer", spinUpTime.seconds());

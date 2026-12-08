@@ -5,6 +5,7 @@ import static org.firstinspires.ftc.teamcode.aProccedural.Constants.reset_Motors
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 import com.acmerobotics.roadrunner.Action;
+import com.acmerobotics.roadrunner.InstantAction;
 import com.acmerobotics.roadrunner.Pose2d;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
@@ -15,7 +16,7 @@ import org.firstinspires.ftc.teamcode.aProccedural.Components;
 import org.firstinspires.ftc.teamcode.aProccedural.LauncherStateMachine;
 import org.firstinspires.ftc.teamcode.aProccedural.TurretStateMachine;
 
-@Autonomous(name = "Garden Side 4+8+Park", group = "Blue")
+@Autonomous(name = "Blue Garden Side 4+8+Park", group = "Blue")
 public class blueEightPlusPark extends OpMode {
 
     public enum AutoState {
@@ -37,6 +38,12 @@ public class blueEightPlusPark extends OpMode {
 
     private final ElapsedTime intakeTimer = new ElapsedTime();
     private final double intakeDurationSeconds = 2.0;
+    InstantAction runIntake = new InstantAction(() -> {
+        launcherSM.setState(LauncherStateMachine.State.INTAKE);
+    });
+    InstantAction offIntake = new InstantAction(() -> {
+        launcherSM.setState(LauncherStateMachine.State.IDLE);
+    });
 
     @Override
     public void init() {
@@ -54,6 +61,9 @@ public class blueEightPlusPark extends OpMode {
                 .lineToX(-60)
                 .turnTo(Math.toRadians(90))
                 .lineToY(48)
+                .afterDisp(0.1, runIntake)
+                .lineToY(60)
+                .afterDisp(0.1,offIntake)
                 .build();
         // --- RoadRunner 1.0 Action Trajectories ---
         // 1. Move from start to intake location (24 inches forward)

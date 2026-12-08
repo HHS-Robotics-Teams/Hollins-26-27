@@ -14,7 +14,7 @@ import org.firstinspires.ftc.teamcode.aProccedural.Components;
 import org.firstinspires.ftc.teamcode.aProccedural.LauncherStateMachine;
 import org.firstinspires.ftc.teamcode.aProccedural.TurretStateMachine;
 
-@Autonomous(name = "Garden Side 4+Move+Park", group = "Blue")
+@Autonomous(name = "Blue Garden Side 4+Move+Park", group = "Blue")
 public class blueFourPlusPark extends OpMode {
 
     public enum AutoState {
