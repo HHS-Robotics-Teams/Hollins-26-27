@@ -87,7 +87,7 @@ public class NerdTurretAlignTest extends OpMode {
         input.pollGamepad(gamepad1);
 
         // Drivetrain controls
-        TeleOpDrive.run(gamepad1.left_stick_y, -gamepad1.left_stick_x * 1, -gamepad1.right_stick_x);
+        TeleOpDrive.run(-gamepad1.left_stick_y, gamepad1.left_stick_x * 1, gamepad1.right_stick_x);
 
         // --- Turret Preset Positions (D-Pad via TurretStateMachine) ---
         boolean preset = true;
@@ -167,7 +167,7 @@ public class NerdTurretAlignTest extends OpMode {
         telemetry.addData("Spun Up", launcherSM.isSpunUp());
         telemetry.addData("Turret Target Pos", turretSM.getTargetPosition());
         telemetry.addData("Turret Current Pos", turretSM.getCurrentPosition());
-        telemetry.addData("Turret Bounds", "[%d to %d]", TurretStateMachine.TURRET_MIN_LIMIT, TurretStateMachine.TURRET_MAX_LIMIT);
+        telemetry.addData("Turret Bounds", "[%d to %d]", TurretStateMachine.getMinLimit(), TurretStateMachine.getMaxLimit());
         telemetry.addData("Intake Lift High", intakeLiftUp);
         telemetry.addData("Depollenator Extended", depollenatorExtended);
         telemetry.addData("Intake Reversed", launcherSM.isIntakeReversed());

@@ -45,7 +45,7 @@ public class NoTurretTestOp extends LinearOpMode {
     // Turn-to-heading: power = KP * error (deg), at least MIN_POWER outside TOLERANCE, at most MAX_POWER.
     // Public static, not final: FTC Dashboard (@Config) can change them while the op mode runs.
     public static double KP_PER_DEG = 0.015;
-    public static double MIN_POWER = 0.07;
+    public static double MIN_POWER = 0.15;   // 0.07 stalled theCube 5.8 deg short (2026-11-20); 0.20 at 13 deg turned it
     public static double MAX_POWER = 0.35;
     public static double TOLERANCE_DEG = 1.0;
 
@@ -66,9 +66,7 @@ public class NoTurretTestOp extends LinearOpMode {
         Robot robot = RobotProfiles.forActiveConfig();
         MecanumDrive drive = new MecanumDrive(hardwareMap, new Pose2d(0, 0, 0));
         Mechanisms mechanisms = robot.mechanisms.create(hardwareMap);
-        UnoQ unoq = hardwareMap.get(UnoQ.class, "unoq");
-
-        UnoQLink link = new UnoQLink(unoq);
+        UnoQLink link = UnoQLink.open(hardwareMap);   // runs without the UNO Q too (status ABSENT)
         UnoQRobotState state = link.state;
         state.opMode = UnoQRobotState.MODE_NO_TURRET_TEST;
 
