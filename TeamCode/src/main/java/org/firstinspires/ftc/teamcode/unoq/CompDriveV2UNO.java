@@ -22,11 +22,13 @@ import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.teamcode.Util.AprilTagHelper;
 import org.firstinspires.ftc.teamcode.Util.TeleOpDrive;
 import org.firstinspires.ftc.teamcode.aProccedural.Components;
 import org.firstinspires.ftc.teamcode.aProccedural.Input;
 import org.firstinspires.ftc.teamcode.aProccedural.LauncherStateMachine;
 import org.firstinspires.ftc.teamcode.aProccedural.TurretStateMachine;
+import org.firstinspires.ftc.teamcode.robots.nerdvana.NerdTurretAligner;
 import org.firstinspires.ftc.teamcode.robots.nerdvana.Nerdvana;
 
 import java.util.List;
@@ -55,7 +57,9 @@ import java.util.Locale;
  * exactly the turret's turn between the two steps.
  *
  * Firing stays on the right trigger (the driver fires). The UNO Q's fire requests are shown, not acted on.
- * Runs as plain driving when the UNO Q is absent or unplugged.
+ * Without the UNO Q: if the turret camera ("Webcam") is plugged into the Control Hub at INIT, Y tracking uses it
+ *   whenever the UNO Q sends no fresh target (NerdTurretAligner; any HIVE cluster). Learning (X) needs the UNO Q.
+ * With neither, it is plain driving.
  * Config: nerdvana's V1 config plus the I2C device "UNO Q Vision" named "unoq" (and "imu" for yaw;
  * without it yaw is 0, fine while the robot is stopped).
  */
@@ -96,6 +100,9 @@ public class CompDriveV2UNO extends OpMode {
     private volatile boolean linkStopped = false;
     private IMU imu;
     private boolean tracking = false;
+    // the same camera plugged into the Control Hub instead: both null when it isn't
+    private AprilTagHelper webcam;
+    private NerdTurretAligner webcamAligner;
     private String trackNote = "off";
 
     private enum Learn { IDLE, MOVE_A, SAMPLE_A, MOVE_B, SAMPLE_B, CENTER, DONE, FAILED }
@@ -128,6 +135,9 @@ public class CompDriveV2UNO extends OpMode {
                     Nerdvana.PARAMS.logoFacingDirection, Nerdvana.PARAMS.usbFacingDirection)));
             imu.resetYaw();
         }
+
+        webcam = NerdTurretAligner.openCameraIfAttached(hardwareMap);
+        if (webcam != null) webcamAligner = new NerdTurretAligner(webcam, turretSM, null);
 
         link = UnoQLink.open(hardwareMap);
         link.state.opMode = UnoQRobotState.MODE_COMP_DRIVE_V2_UNO;
@@ -176,7 +186,9 @@ public class CompDriveV2UNO extends OpMode {
         // --- UNO Q: learn (SQUARE / X), track (DELTA / Y) ---
         if (input.square_X.down() || input.x.down()) {
             tracking = false;
-            startLearning();
+            trackNote = "off";
+            if (link.status() == UnoQLink.Status.OK) startLearning();
+            else learnNote = "needs the UNO Q (link not OK)";
         }
         if (input.delta_Y.down() || input.y.down()) {
             tracking = !tracking;
@@ -190,6 +202,11 @@ public class CompDriveV2UNO extends OpMode {
         boolean haveTarget = link.status() == UnoQLink.Status.OK && cmd != null && cmd.isFresh(MAX_COMMAND_AGE_MS) && cmd.flag(UnoQCommand.FLAG_HEADING_TARGET);
         double ticksPerDeg = ticksPerDeg();
 
+        // The UNO Q aims when it has a target; otherwise the Control Hub camera, if there is one.
+        if (webcamAligner != null) {
+            webcamAligner.update(tracking && !learning() && !haveTarget);
+        }
+
         if (learning()) {
             stepLearning(haveTarget ? cmd.turretTargetDeg : Double.NaN, yawDeg);
         } else if (tracking) {
@@ -202,6 +219,8 @@ public class CompDriveV2UNO extends OpMode {
                 if (ticks <= turretSM.getActiveMinLimit() || ticks >= turretSM.getActiveMaxLimit()) {
                     trackNote = "AT THE TURRET LIMIT: turn the robot toward the HIVE";
                 }
+            } else if (webcamAligner != null) {
+                trackNote = "CONTROL HUB CAMERA: " + webcamAligner.getStatus();
             } else {
                 trackNote = "on, holding: no fresh UNO Q target (HIVE in view? Auto-aim on on the UNO Q page?)";
             }
@@ -270,6 +289,10 @@ public class CompDriveV2UNO extends OpMode {
                 learnedTicksPerDeg != 0 ? "learned" : "default", yawDeg, imu == null ? " (no imu)" : ""));
         telemetry.addData("UNO Q command", UnoQLink.describe(cmd, MAX_COMMAND_AGE_MS));
         telemetry.addData("UNO Q link", link.describe());
+        telemetry.addData("Control Hub camera", webcamAligner == null ? "not plugged in"
+                : !webcamAligner.isTagVisible() ? "no tag"
+                : String.format(Locale.US, "%s  bearing %.1f deg  range %.1f in", webcamAligner.getSeenName(),
+                        webcamAligner.getBearingDeg(), webcamAligner.getRangeIn()));
         telemetry.addData("Loop", String.format(Locale.US, "%.0f Hz (%.1f ms)", loopMs > 0 ? 1000 / loopMs : 0, loopMs));
         telemetry.addData("Launcher State", launcherSM.getState());
         telemetry.addData("Turret State", turretSM.getState());
@@ -288,6 +311,7 @@ public class CompDriveV2UNO extends OpMode {
     @Override
     public void stop() {
         linkStopped = true;
+        if (webcam != null) webcam.stop();
     }
 
     // ---------------- turret learning ----------------

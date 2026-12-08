@@ -59,7 +59,8 @@ public class NerdTurretAlignTest extends OpMode {
         input = new Input();
         launcherSM = new LauncherStateMachine();
         turretSM = new TurretStateMachine();
-        camera = new AprilTagHelper(hardwareMap, NerdTurretAligner.CAMERA_NAME);
+        NerdTurretAligner.limitTurretForCable(turretSM);
+        camera = NerdTurretAligner.openCamera(hardwareMap);
     }
 
     @Override
@@ -167,7 +168,7 @@ public class NerdTurretAlignTest extends OpMode {
         telemetry.addData("Spun Up", launcherSM.isSpunUp());
         telemetry.addData("Turret Target Pos", turretSM.getTargetPosition());
         telemetry.addData("Turret Current Pos", turretSM.getCurrentPosition());
-        telemetry.addData("Turret Bounds", "[%d to %d]", TurretStateMachine.getMinLimit(), TurretStateMachine.getMaxLimit());
+        telemetry.addData("Turret Bounds", "[%d to %d]", turretSM.getActiveMinLimit(), turretSM.getActiveMaxLimit());
         telemetry.addData("Intake Lift High", intakeLiftUp);
         telemetry.addData("Depollenator Extended", depollenatorExtended);
         telemetry.addData("Intake Reversed", launcherSM.isIntakeReversed());

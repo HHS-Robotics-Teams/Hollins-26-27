@@ -3,6 +3,8 @@ package org.firstinspires.ftc.teamcode.Util;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
+import android.util.Size;
+
 import org.firstinspires.ftc.vision.VisionPortal;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
@@ -21,6 +23,18 @@ public class AprilTagHelper {
         // Create VisionPortal with the given webcam
         visionPortal = new VisionPortal.Builder()
                 .setCamera(hardwareMap.get(WebcamName.class, cameraName))
+                .addProcessor(aprilTag)
+                .build();
+    }
+
+    /** As above, with a picture size and the lens calibration (pixels, for that size) for the camera. */
+    public AprilTagHelper(HardwareMap hardwareMap, String cameraName, int width, int height,
+                          double fx, double fy, double cx, double cy) {
+        aprilTag = new AprilTagProcessor.Builder().setLensIntrinsics(fx, fy, cx, cy).build();
+        visionPortal = new VisionPortal.Builder()
+                .setCamera(hardwareMap.get(WebcamName.class, cameraName))
+                .setCameraResolution(new Size(width, height))
+                .setStreamFormat(VisionPortal.StreamFormat.MJPEG)
                 .addProcessor(aprilTag)
                 .build();
     }

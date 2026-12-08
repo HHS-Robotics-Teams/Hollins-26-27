@@ -1,8 +1,11 @@
 package org.firstinspires.ftc.teamcode.robots.nerdvana;
 
 import com.acmerobotics.dashboard.config.Config;
+import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.util.ElapsedTime;
+import com.qualcomm.robotcore.util.RobotLog;
 
+import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.teamcode.Util.AprilTagHelper;
 import org.firstinspires.ftc.teamcode.Util.AprilTagMethod;
 import org.firstinspires.ftc.teamcode.aProccedural.TurretStateMachine;
@@ -10,6 +13,7 @@ import org.firstinspires.ftc.teamcode.field.Alliance;
 import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 
+import java.util.ArrayDeque;
 import java.util.List;
 
 /**
@@ -45,12 +49,46 @@ public final class NerdTurretAligner {
     /** Tag not seen for this long = lost (status NO TAG). */
     public static double LOST_MS = 300;
 
+    /** The camera cable allows this much turret travel each way from straight ahead (cable in the middle). */
+    public static double CABLE_LIMIT_DEG = 170;
+
+    // Arducam OV9281 (serial UC762) at 640x480: the UNO Q's 800x600 calibration x 0.8 (same field of view)
+    public static int CAMERA_WIDTH = 640, CAMERA_HEIGHT = 480;
+    public static double CAMERA_FX = 556.04, CAMERA_FY = 558.04, CAMERA_CX = 350.96, CAMERA_CY = 241.05;
+
+    /** Opens the turret camera. Throws if it is not in the config or cannot be opened. */
+    public static AprilTagHelper openCamera(HardwareMap hardwareMap) {
+        return new AprilTagHelper(hardwareMap, CAMERA_NAME, CAMERA_WIDTH, CAMERA_HEIGHT,
+                CAMERA_FX, CAMERA_FY, CAMERA_CX, CAMERA_CY);
+    }
+
+    /** Opens the turret camera if it is in the config AND plugged into the Control Hub; otherwise null. */
+    public static AprilTagHelper openCameraIfAttached(HardwareMap hardwareMap) {
+        try {
+            WebcamName webcam = hardwareMap.tryGet(WebcamName.class, CAMERA_NAME);
+            return webcam != null && webcam.isAttached() ? openCamera(hardwareMap) : null;
+        } catch (RuntimeException e) {
+            RobotLog.ee("NerdTurretAligner", e, "turret camera not opened");
+            return null;
+        }
+    }
+
+    public static void limitTurretForCable(TurretStateMachine turretSM) {
+        int ticks = (int) Math.round(CABLE_LIMIT_DEG * Math.abs(TICKS_PER_DEG));
+        turretSM.setLimits(-ticks, ticks);
+    }
+
     public enum Status { OFF, SEARCHING, NO_TAG, ALIGNING, ON_TARGET, AT_LIMIT }
 
     private final AprilTagHelper camera;
     private final TurretStateMachine turretSM;
-    private final Alliance alliance;
+    private final Alliance alliance;        // null = any alliance, SCORING or AUDIENCE side (practice)
     private final String targetName;
+
+    // Recent turret positions {nanoTime, ticks}: a frame's bearing belongs to where the turret was when the
+    // picture was taken (~0.1 s ago), not where it is now. Using "now" makes a moving turret overshoot.
+    private static final long HISTORY_NS = 500_000_000L;
+    private final ArrayDeque<long[]> history = new ArrayDeque<>();
 
     private final ElapsedTime sinceSeen = new ElapsedTime();
     private AprilTagDetection lastUsedFrame = null;
@@ -64,7 +102,7 @@ public final class NerdTurretAligner {
         this.camera = camera;
         this.turretSM = turretSM;
         this.alliance = alliance;
-        this.targetName = alliance.name() + " SCORING";
+        this.targetName = alliance != null ? alliance.name() + " SCORING" : "any HIVE cluster";
     }
 
     /**
@@ -72,6 +110,10 @@ public final class NerdTurretAligner {
      * Always tracks the tag (for telemetry); only moves the turret while active.
      */
     public Status update(boolean active) {
+        long now = System.nanoTime();
+        history.addLast(new long[]{now, turretSM.getCurrentPosition()});
+        while (now - history.peekFirst()[0] > HISTORY_NS) history.removeFirst();
+
         AprilTagDetection tag = findTarget();
         if (tag != null) {
             sinceSeen.reset();
@@ -101,7 +143,7 @@ public final class NerdTurretAligner {
             return status;
         }
 
-        int target = turretSM.getCurrentPosition()
+        int target = ticksAt(tag.frameAcquisitionNanoTime)
                 + (int) Math.round(DIRECTION * errorDeg * TICKS_PER_DEG * GAIN);
         turretSM.setState(TurretStateMachine.State.CUSTOM_TARGET);
         turretSM.setTargetPosition(target);   // clamps to the turret limits
@@ -117,11 +159,30 @@ public final class NerdTurretAligner {
         AprilTagDetection best = null;
         for (AprilTagDetection d : detections) {
             if (d == null || d.ftcPose == null) continue;
-            if (!AprilTagMethod.name(d).startsWith(targetName)) continue;
-            if (d instanceof AprilTagClusterDetection) return d;
-            if (best == null) best = d;
+            String name = AprilTagMethod.name(d);
+            if (alliance != null) {
+                if (!name.startsWith(targetName)) continue;
+            } else if (!name.startsWith("RED ") && !name.startsWith("BLUE ")) {
+                continue;
+            }
+            // a whole cluster before a single tag, then the nearest
+            boolean cluster = d instanceof AprilTagClusterDetection;
+            boolean bestCluster = best instanceof AprilTagClusterDetection;
+            if (best == null || (cluster && !bestCluster)
+                    || (cluster == bestCluster && d.ftcPose.range < best.ftcPose.range)) best = d;
         }
         return best;
+    }
+
+    /** Turret ticks at a past time (nearest sample); the current position if there is none. */
+    private int ticksAt(long nanoTime) {
+        long bestGap = Long.MAX_VALUE;
+        int ticks = turretSM.getCurrentPosition();
+        for (long[] h : history) {
+            long gap = Math.abs(h[0] - nanoTime);
+            if (gap < bestGap) { bestGap = gap; ticks = (int) h[1]; }
+        }
+        return ticks;
     }
 
     public Status getStatus() { return status; }
