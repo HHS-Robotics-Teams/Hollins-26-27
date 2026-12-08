@@ -14,6 +14,7 @@ import static org.firstinspires.ftc.teamcode.aProccedural.Constants.reset_Motors
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.spinUpTime;
 
 import com.acmerobotics.dashboard.config.Config;
+import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -28,6 +29,7 @@ import org.firstinspires.ftc.teamcode.aProccedural.LauncherStateMachine;
 import org.firstinspires.ftc.teamcode.aProccedural.TurretStateMachine;
 import org.firstinspires.ftc.teamcode.robots.nerdvana.Nerdvana;
 
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -81,6 +83,11 @@ public class CompDriveV2UNO extends OpMode {
     private boolean intakeLiftUp;
     private boolean depollenatorExtended;
 
+    // Each hub's encoders are read once per loop (bulk read); single reads held the loop to ~20 Hz.
+    private List<LynxModule> hubs;
+    private final ElapsedTime loopTimer = new ElapsedTime();
+    private double loopMs = 0;   // smoothed
+
     // --- UNO Q ---
     private UnoQLink link;
     private volatile boolean linkStopped = false;
@@ -99,6 +106,9 @@ public class CompDriveV2UNO extends OpMode {
 
     @Override
     public void init() {
+        hubs = hardwareMap.getAll(LynxModule.class);
+        for (LynxModule hub : hubs) hub.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
+
         Components.initComponents(hardwareMap);
         reset_Motors();
 
@@ -123,10 +133,16 @@ public class CompDriveV2UNO extends OpMode {
     public void start() {
         intakeLiftUp = true;
         depollenatorExtended = true;
+        loopTimer.reset();
     }
 
     @Override
     public void loop() {
+        for (LynxModule hub : hubs) hub.clearBulkCache();   // MANUAL mode: without this the encoders never update
+        double ms = loopTimer.milliseconds();
+        loopTimer.reset();
+        loopMs = loopMs == 0 ? ms : 0.95 * loopMs + 0.05 * ms;
+
         input.pollGamepad(gamepad1);
 
         // Drivetrain controls
@@ -245,6 +261,7 @@ public class CompDriveV2UNO extends OpMode {
                 learnedTicksPerDeg != 0 ? "learned" : "default", yawDeg, imu == null ? " (no imu)" : ""));
         telemetry.addData("UNO Q command", UnoQLink.describe(cmd, MAX_COMMAND_AGE_MS));
         telemetry.addData("UNO Q link", link.describe());
+        telemetry.addData("Loop", String.format(Locale.US, "%.0f Hz (%.1f ms)", loopMs > 0 ? 1000 / loopMs : 0, loopMs));
         telemetry.addData("Launcher State", launcherSM.getState());
         telemetry.addData("Turret State", turretSM.getState());
         telemetry.addData("Spun Up", launcherSM.isSpunUp());
