@@ -61,7 +61,7 @@ public class TurretPositionFinder extends OpMode {
         telemetry.addData("Target Position", turretSM.getTargetPosition());
         telemetry.addData("Position Error", turretSM.getPositionError());
         telemetry.addData("At Target", turretSM.isAtTarget());
-        telemetry.addData("Bounds Limit", "[%d to %d]", TurretStateMachine.TURRET_MIN_LIMIT, TurretStateMachine.TURRET_MAX_LIMIT);
+        telemetry.addData("Bounds Limit", "[%d to %d]", TurretStateMachine.getMinLimit(), TurretStateMachine.getMaxLimit());
         telemetry.addLine();
         telemetry.addData("=== CONTROLS ===", "");
         telemetry.addData("Presets", "D-Pad Up (Forward), Left, Right, Down (Backward)");

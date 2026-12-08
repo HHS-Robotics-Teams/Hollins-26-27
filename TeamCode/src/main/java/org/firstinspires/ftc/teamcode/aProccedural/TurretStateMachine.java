@@ -5,14 +5,18 @@ import static org.firstinspires.ftc.teamcode.aProccedural.Constants.turret_Backw
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.turret_Forward_Pos;
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.turret_Left_Pos;
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.turret_Max_Pos;
+import static org.firstinspires.ftc.teamcode.aProccedural.Constants.turret_Min_Pos;
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.turret_Power;
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.turret_Right_Pos;
 
+import com.acmerobotics.roadrunner.Pose2d;
+import com.acmerobotics.roadrunner.Vector2d;
 import com.qualcomm.robotcore.hardware.DcMotor;
 
 /**
  * State Machine to control and test the Turret mechanism's positioning capabilities.
- * Enforces position limits to prevent moving beyond max bounds.
+ * Dynamically enforces position limits set in Constants.java to prevent moving beyond max bounds.
+ * Supports dynamic field tracking to keep the turret aimed at the center Hive (0, 0).
  */
 public class TurretStateMachine {
 
@@ -21,13 +25,16 @@ public class TurretStateMachine {
         LEFT,
         RIGHT,
         BACKWARD,
+        TRACK_HIVE,
         CUSTOM_TARGET,
         MANUAL
     }
 
-    // Safety Position Limits (-1940 to +690)
-    public static final int TURRET_MIN_LIMIT = Math.min(turret_Max_Pos, turret_Right_Pos); // -1940
-    public static final int TURRET_MAX_LIMIT = Math.max(turret_Max_Pos, turret_Right_Pos); // 690
+    // Center of the Field (Hive)
+    public static final Vector2d HIVE_CENTER = new Vector2d(0, 0);
+
+    // Ticks per radian calculated from calibrated 180 degree backward position (-1375 ticks)
+    public static final double TICKS_PER_RADIAN = 1375.0 / Math.PI;
 
     private State currentState = State.FORWARD;
     private int targetPosition = turret_Forward_Pos;
@@ -44,6 +51,20 @@ public class TurretStateMachine {
     }
 
     /**
+     * Dynamically resolves the minimum encoder limit defined in Constants.java.
+     */
+    public static int getMinLimit() {
+        return Math.min(turret_Max_Pos, Math.min(turret_Min_Pos, turret_Left_Pos));
+    }
+
+    /**
+     * Dynamically resolves the maximum encoder limit defined in Constants.java.
+     */
+    public static int getMaxLimit() {
+        return Math.max(turret_Right_Pos, Math.max(turret_Min_Pos, turret_Forward_Pos));
+    }
+
+    /**
      * Call inside OpMode loop() to update the turret motor outputs.
      */
     public void update() {
@@ -51,7 +72,18 @@ public class TurretStateMachine {
 
         if (currentState == State.MANUAL) {
             turret.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-            turret.setPower(manualPower);
+            int currentPos = getCurrentPosition();
+            int minLimit = getMinLimit();
+            int maxLimit = getMaxLimit();
+
+            // Safety limit check even in manual mode
+            if (manualPower > 0 && currentPos >= maxLimit) {
+                turret.setPower(0);
+            } else if (manualPower < 0 && currentPos <= minLimit) {
+                turret.setPower(0);
+            } else {
+                turret.setPower(manualPower);
+            }
         } else {
             if (turret.getMode() != DcMotor.RunMode.RUN_TO_POSITION) {
                 turret.setMode(DcMotor.RunMode.RUN_TO_POSITION);
@@ -76,6 +108,7 @@ public class TurretStateMachine {
             case BACKWARD:
                 setTargetPosition(turret_Backwards_Pos);
                 break;
+            case TRACK_HIVE:
             case CUSTOM_TARGET:
             case MANUAL:
                 break;
@@ -86,11 +119,47 @@ public class TurretStateMachine {
         return currentState;
     }
 
+    /**
+     * Continuously tracks the center Hive (0, 0) relative to the robot's current pose.
+     * @param robotPose Current Pose2d of the robot from RoadRunner or Localizer.
+     */
+    public void trackHive(Pose2d robotPose) {
+        if (robotPose == null) return;
+        trackTarget(robotPose.position.x, robotPose.position.y, robotPose.heading.toDouble(), HIVE_CENTER.x, HIVE_CENTER.y);
+    }
+
+    /**
+     * Dynamically calculates target encoder ticks to point turret at a field coordinate (targetX, targetY).
+     */
+    public void trackTarget(double robotX, double robotY, double robotHeadingRad, double targetX, double targetY) {
+        double dx = targetX - robotX;
+        double dy = targetY - robotY;
+
+        // Angle from robot position to target on the global field (radians)
+        double globalAngleToTarget = Math.atan2(dy, dx);
+
+        // Relative angle the turret needs to turn relative to robot chassis (radians)
+        double relativeAngleRad = globalAngleToTarget - robotHeadingRad;
+
+        // Normalize relative angle to [-PI, PI]
+        relativeAngleRad = Math.atan2(Math.sin(relativeAngleRad), Math.cos(relativeAngleRad));
+
+        // Convert relative angle in radians to encoder target ticks
+        int targetTicks = (int) Math.round(relativeAngleRad * TICKS_PER_RADIAN);
+
+        // Apply position bounds dynamically from Constants.java
+        setTargetPosition(targetTicks);
+        this.currentState = State.TRACK_HIVE;
+    }
+
     public void setTargetPosition(int pos) {
-        // Enforce safety limits to prevent exceeding max position bounds
-        this.targetPosition = Math.max(TURRET_MIN_LIMIT, Math.min(TURRET_MAX_LIMIT, pos));
+        // Enforce safety limits dynamically from Constants.java
+        int minLimit = getMinLimit();
+        int maxLimit = getMaxLimit();
+        this.targetPosition = Math.max(minLimit, Math.min(maxLimit, pos));
+
         if (currentState != State.MANUAL && currentState != State.FORWARD && currentState != State.LEFT
-                && currentState != State.RIGHT && currentState != State.BACKWARD) {
+                && currentState != State.RIGHT && currentState != State.BACKWARD && currentState != State.TRACK_HIVE) {
             this.currentState = State.CUSTOM_TARGET;
         }
     }

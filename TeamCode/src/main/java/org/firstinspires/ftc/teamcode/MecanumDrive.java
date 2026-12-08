@@ -408,6 +408,7 @@ public final class MecanumDrive {
 
             // only draw when active; only one drive action should be active at a time
             Canvas c = p.fieldOverlay();
+            Drawing.drawField(c);
             drawPoseHistory(c);
 
             c.setStroke("#4CAF50");

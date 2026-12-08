@@ -230,7 +230,9 @@ public class LauncherStateMachine {
     // --- Turret & Intake Controls ---
 
     public void setTurretTargetPosition(int targetPosition) {
-        this.turretTargetPosition = targetPosition;
+        int minLimit = Math.min(Constants.turret_Max_Pos, Math.min(Constants.turret_Min_Pos, Constants.turret_Left_Pos));
+        int maxLimit = Math.max(Constants.turret_Right_Pos, Math.max(Constants.turret_Min_Pos, Constants.turret_Forward_Pos));
+        this.turretTargetPosition = Math.max(minLimit, Math.min(maxLimit, targetPosition));
     }
 
     public int getTurretTargetPosition() {

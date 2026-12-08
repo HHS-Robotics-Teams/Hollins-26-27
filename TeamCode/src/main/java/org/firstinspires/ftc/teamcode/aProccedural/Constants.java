@@ -3,12 +3,13 @@ package org.firstinspires.ftc.teamcode.aProccedural;
 import static org.firstinspires.ftc.teamcode.aProccedural.Components.turret;
 import static org.firstinspires.ftc.teamcode.aProccedural.Components.launcher;
 
+import com.acmerobotics.roadrunner.Pose2d;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 public class Constants {
     public static double launcher_Idle_Velocity = 500;
-    public static double launcher_Launching_Velocity = 1500;
+    public static double launcher_Launching_Velocity = 1520;
     public static double launch_Threshold = 50;
 
     // Launcher Custom PIDF Coefficients

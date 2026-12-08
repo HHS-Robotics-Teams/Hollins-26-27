@@ -41,17 +41,17 @@ public final class Nerdvana {
         PARAMS.reversePinpointPar = false; // DeadWheelDirectionDebugger
         PARAMS.reversePinpointPerp = false; // DeadWheelDirectionDebugger
 
-        PARAMS.kS = 1.9975753190271348;
-        PARAMS.kV = 0.0002825022720367804;
+        PARAMS.kS = 1.4393096107290004;
+        PARAMS.kV = 0.0002149607996282954;
         PARAMS.kA = 0.000004;
 
-        PARAMS.axialGain = 0.0;
-        PARAMS.lateralGain = 0.0;
-        PARAMS.headingGain = 0.0;
+        PARAMS.axialGain = 15;
+        PARAMS.lateralGain = 12;
+        PARAMS.headingGain = 24;
 
-        PARAMS.axialVelGain = 0.0;
-        PARAMS.lateralVelGain = 0.0;
-        PARAMS.headingVelGain = 0.0;
+        PARAMS.axialVelGain = 1.25;
+        PARAMS.lateralVelGain = 1.5;
+        PARAMS.headingVelGain = 0.25;
     }
 
     public static final Robot ROBOT = new Robot(CONFIG_NAME, TAG, PARAMS, ROUTE, NerdMechanisms::new, NerdAutos.APPROVED);
