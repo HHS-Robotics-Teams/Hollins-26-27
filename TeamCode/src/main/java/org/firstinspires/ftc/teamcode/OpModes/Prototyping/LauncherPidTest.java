@@ -34,12 +34,13 @@ import java.util.Locale;
  *   STACKED (what CompDriveV1 does): the motor is in RUN_USING_ENCODER, so setPower() is a speed request to
  *       the hub's own velocity control, and the Constants PIDF runs on top of that.
  *   SINGLE: the motor is in RUN_WITHOUT_ENCODER, so setPower() is plain power; one controller
- *       (feedforward scaled for battery voltage, plus P). Its gains below are first guesses until a RAMP is run.
+ *       (feedforward scaled for battery voltage, plus P). Feedforward from the 2026-12-08 RAMP.
  *
  * Controls (PS4 / Xbox). The wheel, and with R2 the balls, really launch: keep clear.
  *   CROSS / A      SPIN run: idle 2 s, launch speed 5 s, idle 1.5 s, stop
  *   TRIANGLE / Y   HOLD run: idle 1.5 s, then launch speed up to 30 s, for feeding balls
  *   R2 (hold)      feed balls; like a real launch, only while the wheel is at speed
+ *   D-PAD LEFT / RIGHT   launch speed -20 / +20 ticks/s (any time; this op mode only, Constants is not changed)
  *   D-PAD UP       RAMP run: fixed powers, measures the SINGLE feedforward (no balls)
  *   SQUARE / X     switch STACKED / SINGLE (while stopped)
  *   CIRCLE / B     STOP the run
@@ -50,12 +51,13 @@ import java.util.Locale;
 @TeleOp(name = "Launcher PID Test", group = "Tuning")
 public class LauncherPidTest extends OpMode {
     /** SINGLE: power = (S_KS + S_KV * target) * S_REF_VOLTS / battery + S_KP * error */
-    public static double S_KS = 0.03;
-    public static double S_KV = 0.00036;
+    public static double S_KS = 0.034;
+    public static double S_KV = 0.00040;
     public static double S_KP = 0.002;
     public static double S_REF_VOLTS = 12.5;
 
     static final double MAX_VELOCITY = 2400;      // ticks/s: abort above this
+    static final double SPEED_STEP = 20, MIN_LAUNCH = 800, MAX_LAUNCH = 2000;   // ticks/s; the hub reads speed in steps of 20
     static final double STALL_SECONDS = 1.5;      // powered but not turning for this long: abort
     static final double[] RAMP_POWERS = {0.3, 0.4, 0.5, 0.6, 0.7};
     static final double RAMP_STEP_SECONDS = 3.0;
@@ -75,6 +77,7 @@ public class LauncherPidTest extends OpMode {
     private final ElapsedTime voltsTimer = new ElapsedTime();
     private final ElapsedTime turningTimer = new ElapsedTime();
     private double volts = 12.5;
+    private double launchVelocity = Constants.launcher_Launching_Velocity;
 
     private final List<String> rows = new ArrayList<>();
     private int runNumber = 0;
@@ -115,6 +118,9 @@ public class LauncherPidTest extends OpMode {
             }
         }
 
+        if (input.dpad_right.down()) launchVelocity = Math.min(MAX_LAUNCH, launchVelocity + SPEED_STEP);
+        if (input.dpad_left.down()) launchVelocity = Math.max(MIN_LAUNCH, launchVelocity - SPEED_STEP);
+
         if (voltsTimer.seconds() > 0.1) {
             volts = Math.max(8, battery.getVoltage());
             voltsTimer.reset();
@@ -124,6 +130,7 @@ public class LauncherPidTest extends OpMode {
 
         telemetry.addData("Method (SQUARE/X)", run == Run.RAMP ? "RAMP (plain power)" : method);
         telemetry.addData("Run", run == Run.OFF ? "OFF" : String.format(Locale.US, "%s  %.1f s  (CIRCLE/B stops)", run, runTimer.seconds()));
+        telemetry.addData("Launch speed (D-pad L/R)", "%.0f ticks/s  (Constants: %.0f)", launchVelocity, Constants.launcher_Launching_Velocity);
         telemetry.addData("Velocity", "%.0f ticks/s", velocity);
         telemetry.addData("Battery", "%.2f V", volts);
         telemetry.addData("Result", result);
@@ -168,7 +175,7 @@ public class LauncherPidTest extends OpMode {
             double end = run == Run.SPIN ? 8.5 : launchEnd;
             if (t >= end) { endRun("done"); return; }
             launching = t >= idleEnd && t < launchEnd;
-            target = launching ? Constants.launcher_Launching_Velocity : Constants.launcher_Idle_Velocity;
+            target = launching ? launchVelocity : Constants.launcher_Idle_Velocity;
             if (method == Method.STACKED) {
                 power = pidf.calculate(target, velocity);
             } else {
@@ -230,7 +237,7 @@ public class LauncherPidTest extends OpMode {
                 double sd = Math.sqrt(Math.max(0, steadySqSum / steadyCount - mean * mean));
                 steady = String.format(Locale.US, "  steady %.0f +/- %.0f", mean, sd);
             }
-            result = String.format(Locale.US, "%s %s %s: at speed %s  peak %.0f%s", method, ended, why,
+            result = String.format(Locale.US, "%s %s %s: target %.0f  at speed %s  peak %.0f%s", method, ended, why, launchVelocity,
                     spinUpSeconds < 0 ? "never" : String.format(Locale.US, "%.2f s", spinUpSeconds), maxVelocity, steady);
         }
         save(ended);
