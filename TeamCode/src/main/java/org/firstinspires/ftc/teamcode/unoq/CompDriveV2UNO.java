@@ -193,6 +193,9 @@ public class CompDriveV2UNO extends OpMode {
                     aimTurret(ticks);
                 }
                 trackNote = String.format(Locale.US, "TRACKING  target %.1f deg on the turret", turretSM.getTargetPosition() / ticksPerDeg);
+                if (ticks <= TurretStateMachine.getMinLimit() || ticks >= TurretStateMachine.getMaxLimit()) {
+                    trackNote = "AT THE TURRET LIMIT: turn the robot toward the HIVE";
+                }
             } else {
                 trackNote = "on, holding: no fresh UNO Q target (HIVE in view? Auto-aim on on the UNO Q page?)";
             }
@@ -387,21 +390,12 @@ public class CompDriveV2UNO extends OpMode {
         return learnedTicksPerDeg != 0 ? learnedTicksPerDeg : DEFAULT_TICKS_PER_DEG;
     }
 
-    /** Turret ticks for a turret angle (deg, CCW+): of angle, angle +/- 360, the one inside the limits
-     *  that is closest to where the turret is now; clamped when none is inside. */
+    /** Turret ticks for a turret angle (deg, CCW+): the shortest way there from where the turret is now,
+     *  stopping at the turret limit. It never goes the long way around to reach a target past a limit:
+     *  that is a ~345 deg swing, with the camera cable on the turret (seen 2026-12-08). */
     private int turretTicksFor(double turretDeg, double ticksPerDeg) {
         int now = turretSM.getCurrentPosition();
-        int best = clampTicks((int) Math.round(wrap(turretDeg) * ticksPerDeg));
-        boolean bestInside = false;
-        for (int turns = -1; turns <= 1; turns++) {
-            int t = (int) Math.round((wrap(turretDeg) + 360 * turns) * ticksPerDeg);
-            boolean inside = t == clampTicks(t);
-            if (inside && (!bestInside || Math.abs(t - now) < Math.abs(best - now))) {
-                best = t;
-                bestInside = true;
-            }
-        }
-        return best;
+        return clampTicks(now + (int) Math.round(wrap(turretDeg - now / ticksPerDeg) * ticksPerDeg));
     }
 
     private static int clampTicks(int t) {
