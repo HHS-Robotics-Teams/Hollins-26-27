@@ -42,6 +42,9 @@ public class TurretStateMachine {
     private final int positionTolerance = 15;
     private double manualPower = 0.0;
 
+    // Limits for this instance only (setLimits); null = the Constants.java limits
+    private Integer minOverride = null, maxOverride = null;
+
     public TurretStateMachine() {
         if (turret != null) {
             setTargetPosition(targetPosition);
@@ -64,6 +67,21 @@ public class TurretStateMachine {
         return Math.max(turret_Right_Pos, Math.max(turret_Min_Pos, turret_Forward_Pos));
     }
 
+    /** Use these limits (ticks) instead of the Constants.java ones, for this instance only. */
+    public void setLimits(int min, int max) {
+        minOverride = min;
+        maxOverride = max;
+        setTargetPosition(targetPosition);
+    }
+
+    public int getActiveMinLimit() {
+        return minOverride != null ? minOverride : getMinLimit();
+    }
+
+    public int getActiveMaxLimit() {
+        return maxOverride != null ? maxOverride : getMaxLimit();
+    }
+
     /**
      * Call inside OpMode loop() to update the turret motor outputs.
      */
@@ -73,8 +91,8 @@ public class TurretStateMachine {
         if (currentState == State.MANUAL) {
             turret.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
             int currentPos = getCurrentPosition();
-            int minLimit = getMinLimit();
-            int maxLimit = getMaxLimit();
+            int minLimit = getActiveMinLimit();
+            int maxLimit = getActiveMaxLimit();
 
             // Safety limit check even in manual mode
             if (manualPower > 0 && currentPos >= maxLimit) {
@@ -154,8 +172,8 @@ public class TurretStateMachine {
 
     public void setTargetPosition(int pos) {
         // Enforce safety limits dynamically from Constants.java
-        int minLimit = getMinLimit();
-        int maxLimit = getMaxLimit();
+        int minLimit = getActiveMinLimit();
+        int maxLimit = getActiveMaxLimit();
         this.targetPosition = Math.max(minLimit, Math.min(maxLimit, pos));
 
         if (currentState != State.MANUAL && currentState != State.FORWARD && currentState != State.LEFT

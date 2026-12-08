@@ -67,6 +67,9 @@ public class CompDriveV2UNO extends OpMode {
     /** Turret encoder ticks per degree, CCW (left) positive. The presets give about -7.64
      *  (back = -1375 ticks for 180 deg, left = -710 for about 90 deg). Learning replaces it. */
     public static double DEFAULT_TICKS_PER_DEG = -7.64;
+    /** Farthest the turret may turn each way from where it was at INIT (camera cable in the middle).
+     *  Applies to tracking, learning and the D-pad presets (so BACKWARD stops here, not at 180). */
+    public static double TURRET_LIMIT_DEG = 170;
     public static int LEARN_STEP_TICKS = 120;        // about 16 deg each side of where the turret is
     public static double SETTLE_SECONDS = 0.6;       // after the turret reaches a step, before sampling
     public static double SAMPLE_SECONDS = 0.6;       // averaging the UNO Q target at each step
@@ -115,6 +118,9 @@ public class CompDriveV2UNO extends OpMode {
         input = new Input();
         launcherSM = new LauncherStateMachine();
         turretSM = new TurretStateMachine();
+        // from the default scale, not the learned one: the cable doesn't care what was learned
+        int limitTicks = (int) Math.round(TURRET_LIMIT_DEG * Math.abs(DEFAULT_TICKS_PER_DEG));
+        turretSM.setLimits(-limitTicks, limitTicks);
 
         imu = hardwareMap.tryGet(IMU.class, "imu");
         if (imu != null) {
@@ -193,7 +199,7 @@ public class CompDriveV2UNO extends OpMode {
                     aimTurret(ticks);
                 }
                 trackNote = String.format(Locale.US, "TRACKING  target %.1f deg on the turret", turretSM.getTargetPosition() / ticksPerDeg);
-                if (ticks <= TurretStateMachine.getMinLimit() || ticks >= TurretStateMachine.getMaxLimit()) {
+                if (ticks <= turretSM.getActiveMinLimit() || ticks >= turretSM.getActiveMaxLimit()) {
                     trackNote = "AT THE TURRET LIMIT: turn the robot toward the HIVE";
                 }
             } else {
@@ -270,7 +276,7 @@ public class CompDriveV2UNO extends OpMode {
         telemetry.addData("Spun Up", launcherSM.isSpunUp());
         telemetry.addData("Turret Target Pos", turretSM.getTargetPosition());
         telemetry.addData("Turret Current Pos", turretSM.getCurrentPosition());
-        telemetry.addData("Turret Bounds", "[%d to %d]", TurretStateMachine.getMinLimit(), TurretStateMachine.getMaxLimit());
+        telemetry.addData("Turret Bounds", "[%d to %d]", turretSM.getActiveMinLimit(), turretSM.getActiveMaxLimit());
         telemetry.addData("Intake Lift Up", intakeLiftUp);
         telemetry.addData("Depollenator Extended", depollenatorExtended);
         telemetry.addData("Intake Reversed", launcherSM.isIntakeReversed());
@@ -398,8 +404,8 @@ public class CompDriveV2UNO extends OpMode {
         return clampTicks(now + (int) Math.round(wrap(turretDeg - now / ticksPerDeg) * ticksPerDeg));
     }
 
-    private static int clampTicks(int t) {
-        return Math.max(TurretStateMachine.getMinLimit(), Math.min(TurretStateMachine.getMaxLimit(), t));
+    private int clampTicks(int t) {
+        return Math.max(turretSM.getActiveMinLimit(), Math.min(turretSM.getActiveMaxLimit(), t));
     }
 
     /** Angle in degrees wrapped to (-180, 180]. */
