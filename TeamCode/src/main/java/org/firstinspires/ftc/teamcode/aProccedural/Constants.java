@@ -9,7 +9,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 public class Constants {
     public static double launcher_Idle_Velocity = 500;
-    public static double launcher_Launching_Velocity = 1520;
+    public static double launcher_Launching_Velocity = 1480;
     public static double launch_Threshold = 50;
 
     // Launcher Custom PIDF Coefficients
