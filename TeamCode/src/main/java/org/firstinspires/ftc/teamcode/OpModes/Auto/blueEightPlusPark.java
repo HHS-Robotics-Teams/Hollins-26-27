@@ -7,9 +7,9 @@ import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 import com.acmerobotics.roadrunner.Action;
 import com.acmerobotics.roadrunner.InstantAction;
 import com.acmerobotics.roadrunner.Pose2d;
+import com.acmerobotics.roadrunner.Vector2d;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
-import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.MecanumDrive;
 import org.firstinspires.ftc.teamcode.aProccedural.Components;
@@ -21,8 +21,8 @@ public class blueEightPlusPark extends OpMode {
 
     public enum AutoState {
         LAUNCH_INITIAL,
-        MOVE_TO_INTAKE,
-        INTAKE_BALLS,
+        MOVE_TO_GARDEN,
+        MOVE_TO_LAUNCH_2,
         LAUNCH_SECOND,
         MOVE_TO_PARK,
         COMPLETE
@@ -32,12 +32,11 @@ public class blueEightPlusPark extends OpMode {
     private LauncherStateMachine launcherSM;
     private TurretStateMachine turretSM;
     private MecanumDrive drive;
+
     private Action moveToGarden;
-    private Action moveToIntakeAction;
+    private Action moveToLaunch2;
     private Action moveToParkAction;
 
-    private final ElapsedTime intakeTimer = new ElapsedTime();
-    private final double intakeDurationSeconds = 2.0;
     InstantAction runIntake = new InstantAction(() -> {
         launcherSM.setState(LauncherStateMachine.State.INTAKE);
     });
@@ -57,24 +56,29 @@ public class blueEightPlusPark extends OpMode {
         turretSM = new TurretStateMachine();
 
         turretSM.setState(TurretStateMachine.State.FORWARD);
-        moveToGarden= drive.actionBuilder(startPose)
-                .lineToX(-60)
-                .turnTo(Math.toRadians(90))
-                .lineToY(48)
-                .afterDisp(0.1, runIntake)
-                .lineToY(60)
-                .afterDisp(0.1,offIntake)
-                .build();
+
         // --- RoadRunner 1.0 Action Trajectories ---
-        // 1. Move from start to intake location (24 inches forward)
-        moveToIntakeAction = drive.actionBuilder(startPose)
-                .lineToX(24.0)
+        // 1. Move from start pose to garden & intake
+        moveToGarden = drive.actionBuilder(startPose)
+                .lineToX(-55)
+                .turnTo(Math.toRadians(95))
+                .afterDisp(0.1, runIntake)
+                .lineToY(35)
+                .lineToY(47)
+                .afterTime(5, offIntake)
                 .build();
 
-        // 2. Move from intake location to park (drive forward to 48 inches)
-        moveToParkAction = drive.actionBuilder(new Pose2d(24.0, 0, Math.toRadians(0)))
-                .lineToX(48.0)
+        // 2. Move to Launch 2 position (Spline to 64, 14 with 180 deg heading)
+        moveToLaunch2 = drive.actionBuilder(new Pose2d(-55, 47, Math.toRadians(95)))
+                .lineToYLinearHeading(48,Math.toRadians(95))
+                //.lineToX(62)
+                .splineToLinearHeading(new Pose2d(48, 5, Math.toRadians(-10)),Math.toRadians(200))
                 .build();
+
+        // 3. Move to Park location
+//        moveToParkAction = drive.actionBuilder(new Pose2d(64, 14, Math.toRadians(180)))
+//                .lineToX(48.0)
+//                .build();
     }
 
     @Override
@@ -94,29 +98,31 @@ public class blueEightPlusPark extends OpMode {
 
                 // Advance when initial launch volley sequence finishes
                 if (!launcherSM.isVolleySequenceActive()) {
-                    autoState = AutoState.MOVE_TO_INTAKE;
+                    autoState = AutoState.MOVE_TO_GARDEN;
                 }
                 break;
 
-            case MOVE_TO_INTAKE:
+            case MOVE_TO_GARDEN:
                 turretSM.update();
                 launcherSM.update();
 
-                boolean isDrivingToIntake = moveToGarden.run(packet);
+                boolean isDrivingToGarden = moveToGarden.run(packet);
                 FtcDashboard.getInstance().sendTelemetryPacket(packet);
 
-                if (!isDrivingToIntake) {
-                    autoState = AutoState.INTAKE_BALLS;
-                    intakeTimer.reset();
+                if (!isDrivingToGarden) {
+                    autoState = AutoState.MOVE_TO_LAUNCH_2;
                 }
                 break;
 
-            case INTAKE_BALLS:
-                launcherSM.intake();
-                launcherSM.update();
+            case MOVE_TO_LAUNCH_2:
                 turretSM.update();
+                launcherSM.update();
+                turretSM.setState(TurretStateMachine.State.BACKWARD);
 
-                if (intakeTimer.seconds() >= intakeDurationSeconds) {
+                boolean isDrivingToLaunch2 = moveToLaunch2.run(packet);
+                FtcDashboard.getInstance().sendTelemetryPacket(packet);
+
+                if (!isDrivingToLaunch2) {
                     autoState = AutoState.LAUNCH_SECOND;
                     launcherSM.startVolleySequence();
                 }
@@ -125,7 +131,6 @@ public class blueEightPlusPark extends OpMode {
             case LAUNCH_SECOND:
                 launcherSM.update();
                 turretSM.update();
-
                 // Advance when second launch volley sequence finishes
                 if (!launcherSM.isVolleySequenceActive()) {
                     autoState = AutoState.MOVE_TO_PARK;
@@ -155,7 +160,6 @@ public class blueEightPlusPark extends OpMode {
         telemetry.addData("Auto State", autoState);
         telemetry.addData("Launcher State", launcherSM.getState());
         telemetry.addData("Turret Position", turretSM.getCurrentPosition());
-        telemetry.addData("Intake Timer", "%.2fs / %.2fs", intakeTimer.seconds(), intakeDurationSeconds);
         telemetry.update();
     }
 }

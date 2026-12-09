@@ -34,16 +34,16 @@ public final class Nerdvana {
         // TODO: tune the rest (see the Robot Configs doc for the order); record results here
         PARAMS.inPerTick = .0020193621191423; // starting value for goBILDA 4-bar pods (19.894 ticks/mm); confirm with ForwardPushTest
         PARAMS.lateralInPerTick = PARAMS.inPerTick;
-        PARAMS.trackWidthTicks = 4787.885079010797;
+        PARAMS.trackWidthTicks = 5947.217303046304;
 
-        PARAMS.pinpointParYTicks = 0.0; // from AngularRampLogger
-        PARAMS.pinpointPerpXTicks = 0.0; // from AngularRampLogger
+        PARAMS.pinpointParYTicks = 3.0; // from AngularRampLogger
+        PARAMS.pinpointPerpXTicks = 5.0; // from AngularRampLogger
         PARAMS.reversePinpointPar = false; // DeadWheelDirectionDebugger
         PARAMS.reversePinpointPerp = false; // DeadWheelDirectionDebugger
 
-        PARAMS.kS = 1.4393096107290004;
-        PARAMS.kV = 0.0002149607996282954;
-        PARAMS.kA = 0.000004;
+        PARAMS.kS = 1.6708470579495396;
+        PARAMS.kV = 0.0002419736489115449;
+        PARAMS.kA = 0.000015;
 
         PARAMS.axialGain = 15;
         PARAMS.lateralGain = 12;

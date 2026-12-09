@@ -60,9 +60,9 @@ public final class MecanumDrive {
 
         // Pinpoint pods (only used when usePinpoint is true)
         public double pinpointParYTicks = 3.0; // y position of the parallel pod (in tick units)
-        public double pinpointPerpXTicks = 4.0; // x position of the perpendicular pod (in tick units)
+        public double pinpointPerpXTicks = 5.0; // x position of the perpendicular pod (in tick units)
         public boolean reversePinpointPar = false;
-        public boolean reversePinpointPerp = true;
+        public boolean reversePinpointPerp = false;
 
         // drive motor directions
         public boolean reversefrontLeft = true;
@@ -85,13 +85,13 @@ public final class MecanumDrive {
         // drive model parameters
         public double inPerTick = .0020193621191423;
         public double lateralInPerTick = inPerTick;
-        public double trackWidthTicks = 4787.885079010797;
+        public double trackWidthTicks = 5947.217303046304;
 
 
         // feedforward parameters (in tick units)
-        public double kS = 1.9975753190271348;
-        public double kV = 0.0002825022720367804;
-        public double kA = 0.000004;
+        public double kS = 1.6708470579495396;
+        public double kV = 0.0002419736489115449;
+        public double kA = 0.000015;
 
         // path profile parameters (in inches)
         public double maxWheelVel = 50;
