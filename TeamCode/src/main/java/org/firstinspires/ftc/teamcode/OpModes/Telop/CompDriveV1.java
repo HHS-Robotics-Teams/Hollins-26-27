@@ -4,10 +4,12 @@ import static org.firstinspires.ftc.teamcode.aProccedural.Components.depollenato
 import static org.firstinspires.ftc.teamcode.aProccedural.Components.depollenatorRight;
 import static org.firstinspires.ftc.teamcode.aProccedural.Components.intakeLift;
 import static org.firstinspires.ftc.teamcode.aProccedural.Components.launcher;
+import static org.firstinspires.ftc.teamcode.aProccedural.Constants.autoEndPose;
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.depollenatorExtended;
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.intakeLiftUp;
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.reset_Motors;
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.spinUpTime;
+import org.firstinspires.ftc.teamcode.aProccedural.Constants;
 
 import com.acmerobotics.roadrunner.Pose2d;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
@@ -36,7 +38,7 @@ public class CompDriveV1 extends OpMode {
         input = new Input();
         launcherSM = new LauncherStateMachine();
         turretSM = new TurretStateMachine();
-        drive = new MecanumDrive(hardwareMap, new Pose2d(-62, 14, 0));
+        drive = new MecanumDrive(hardwareMap, Constants.autoEndPose != null ? Constants.autoEndPose : new Pose2d(-62, 14, 0));
     }
 
     @Override

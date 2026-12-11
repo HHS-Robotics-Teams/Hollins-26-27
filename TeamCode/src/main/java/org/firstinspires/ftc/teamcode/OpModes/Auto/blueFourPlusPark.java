@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.OpModes.Auto;
 
-import static org.firstinspires.ftc.teamcode.aProccedural.Constants.reset_Motors;
+import static org.firstinspires.ftc.teamcode.aProccedural.Constants.autoRan;
+import static org.firstinspires.ftc.teamcode.aProccedural.Constants.auto_init;import static org.firstinspires.ftc.teamcode.aProccedural.Constants.blue_Auto_Ran;import static org.firstinspires.ftc.teamcode.aProccedural.Constants.reset_Motors;
 
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
@@ -12,6 +13,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
 import org.firstinspires.ftc.teamcode.MecanumDrive;
 import org.firstinspires.ftc.teamcode.aProccedural.Components;
+import org.firstinspires.ftc.teamcode.aProccedural.Constants;
 import org.firstinspires.ftc.teamcode.aProccedural.LauncherStateMachine;
 import org.firstinspires.ftc.teamcode.aProccedural.TurretStateMachine;
 
@@ -33,6 +35,7 @@ public class blueFourPlusPark extends OpMode {
 
     @Override
     public void init() {
+        auto_init();
         Components.initComponents(hardwareMap);
         reset_Motors();
 
@@ -60,10 +63,19 @@ public class blueFourPlusPark extends OpMode {
         turretSM.setState(TurretStateMachine.State.GARDEN_AUTO);
         launcherSM.startVolleySequence();
         Components.operateIntakeLift(false);
+        blue_Auto_Ran();
     }
 
     @Override
     public void loop() {
+        // Continuously update localizer pose estimate
+        if (drive != null) {
+            drive.updatePoseEstimate();
+            if (drive.localizer != null) {
+                Constants.autoEndPose = drive.localizer.getPose();
+            }
+        }
+
         switch (autoState) {
             case LAUNCH_BALLS:
                 launcherSM.update();
@@ -104,6 +116,22 @@ public class blueFourPlusPark extends OpMode {
         telemetry.addData("Auto State", autoState);
         telemetry.addData("Launcher State", launcherSM.getState());
         telemetry.addData("Turret Position", turretSM.getCurrentPosition());
+        if (drive != null && drive.localizer != null) {
+            telemetry.addData("Saved Auto End Pose", "x: %.1f, y: %.1f, deg: %.1f",
+                    Constants.autoEndPose.position.x,
+                    Constants.autoEndPose.position.y,
+                    Math.toDegrees(Constants.autoEndPose.heading.toDouble()));
+        }
         telemetry.update();
+    }
+
+    @Override
+    public void stop() {
+        if (drive != null) {
+            drive.updatePoseEstimate();
+            if (drive.localizer != null) {
+                Constants.autoEndPose = drive.localizer.getPose();
+            }
+        }
     }
 }

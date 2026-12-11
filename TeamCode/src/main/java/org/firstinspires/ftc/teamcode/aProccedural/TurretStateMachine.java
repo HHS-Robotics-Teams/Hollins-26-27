@@ -21,7 +21,7 @@ import com.qualcomm.robotcore.hardware.DcMotor;
  * State Machine to control and test the Turret mechanism's positioning capabilities.
  * Dynamically enforces position limits set in Constants.java (turret_Max_Left_Pos & turret_Max_Right_Pos)
  * to prevent moving beyond max bounds.
- * Supports dynamic field tracking to keep the turret aimed at the center Hive (0, 0).
+ * Supports dynamic field tracking to keep the turret aimed at the alliance-specific Hive target.
  */
 public class TurretStateMachine {
 
@@ -38,7 +38,7 @@ public class TurretStateMachine {
         FOUR_PLUS_EIGHT_TIP_TWO
     }
 
-    // Center of the Field (Hive)
+    // Default Center of the Field (Hive)
     public static final Vector2d HIVE_CENTER = new Vector2d(0, 0);
 
     // Ticks per radian calculated from calibrated 180 degree backward position (1400 ticks)
@@ -91,6 +91,22 @@ public class TurretStateMachine {
     }
 
     /**
+     * Resolves the active Hive target coordinate based on alliance auto flags.
+     * - If redAuto ran -> Constants.redHiveTarget (11, -13)
+     * - If blueAuto ran -> Constants.blueHiveTarget (-11, 13)
+     * - Otherwise -> Constants.defaultHiveTarget (0, 0)
+     */
+    public static Vector2d getActiveHiveTarget() {
+        if (Constants.redAuto) {
+            return Constants.redHiveTarget;
+        } else if (Constants.blueAuto) {
+            return Constants.blueHiveTarget;
+        } else {
+            return Constants.defaultHiveTarget;
+        }
+    }
+
+    /**
      * Call inside OpMode loop() to update the turret motor outputs.
      */
     public void update() {
@@ -135,6 +151,7 @@ public class TurretStateMachine {
                 setTargetPosition(turret_Backwards_Pos);
                 break;
             case TRACK_HIVE:
+                break;
             case GARDEN_AUTO:
                 setTargetPosition(turret_Auto_Garden);
                 break;
@@ -143,10 +160,10 @@ public class TurretStateMachine {
                 break;
             case FOUR_PLUS_EIGHT_TIP_TWO:
                 setTargetPosition(turret_Four_Plus_Eight_Tip_Two);
+                break;
             case CUSTOM_TARGET:
             case MANUAL:
                 break;
-
         }
     }
 
@@ -155,12 +172,14 @@ public class TurretStateMachine {
     }
 
     /**
-     * Continuously tracks the center Hive (0, 0) relative to the robot's current pose.
+     * Continuously tracks the target Hive relative to the robot's current pose.
+     * Automatically applies alliance offset if redAuto or blueAuto ran.
      * @param robotPose Current Pose2d of the robot from RoadRunner or Localizer.
      */
     public void trackHive(Pose2d robotPose) {
         if (robotPose == null) return;
-        trackTarget(robotPose.position.x, robotPose.position.y, robotPose.heading.toDouble(), HIVE_CENTER.x, HIVE_CENTER.y);
+        Vector2d target = getActiveHiveTarget();
+        trackTarget(robotPose.position.x, robotPose.position.y, robotPose.heading.toDouble(), target.x, target.y);
     }
 
     /**
