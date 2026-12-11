@@ -39,11 +39,11 @@ public class Components {
         intakeFront.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
         spindexer = hardwareMap.get(DcMotor.class,"spindexer");
-        spindexer.setDirection(DcMotorSimple.Direction.FORWARD);
+        spindexer.setDirection(DcMotorSimple.Direction.REVERSE);
         spindexer.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
         launcher = hardwareMap.get(DcMotorEx.class,"launcher");
-        launcher.setDirection(DcMotorSimple.Direction.FORWARD);
+        launcher.setDirection(DcMotorSimple.Direction.REVERSE);
         launcher.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
         counterRoller = hardwareMap.get(CRServo.class, "counterroller");
