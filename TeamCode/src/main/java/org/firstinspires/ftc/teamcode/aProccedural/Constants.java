@@ -15,6 +15,29 @@ public class Constants {
     public static double launcher_Launching_Velocity = 1500;
     public static double launch_Threshold = 50;
 
+    // AprilTag Distance-Based Launch Velocities (Short, Mid, Far)
+    public static double launcher_Short_Velocity = 1300.0;
+    public static double launcher_Mid_Velocity = 1500.0;
+    public static double launcher_Far_Velocity = 1700.0;
+    public static double short_Distance_Threshold = 35.0; // inches
+    public static double far_Distance_Threshold = 60.0;   // inches
+
+    /**
+     * Calculates recommended launcher velocity based on target distance in inches.
+     */
+    public static double calculateVelocityFromDistance(double distanceInches) {
+        if (distanceInches <= 0) {
+            return launcher_Launching_Velocity;
+        } else if (distanceInches <= short_Distance_Threshold) {
+            return launcher_Short_Velocity;
+        } else if (distanceInches >= far_Distance_Threshold) {
+            return launcher_Far_Velocity;
+        } else {
+            double ratio = (distanceInches - short_Distance_Threshold) / (far_Distance_Threshold - short_Distance_Threshold);
+            return launcher_Short_Velocity + ratio * (launcher_Far_Velocity - launcher_Short_Velocity);
+        }
+    }
+
     // Launcher Custom PIDF Coefficients
     public static double launcher_kP = 0.002000; // Do not change 0.0008
     public static double launcher_kI = 0.000000; // Do not change 0.0001
