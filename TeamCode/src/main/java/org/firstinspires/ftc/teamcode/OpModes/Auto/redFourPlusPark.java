@@ -6,7 +6,8 @@ import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 import com.acmerobotics.roadrunner.Action;
 import com.acmerobotics.roadrunner.Pose2d;
-import com.acmerobotics.roadrunner.Vector2d;import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.acmerobotics.roadrunner.Vector2d;
+import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
 import org.firstinspires.ftc.teamcode.MecanumDrive;
@@ -35,7 +36,9 @@ public class redFourPlusPark extends OpMode {
         Components.initComponents(hardwareMap);
         reset_Motors();
 
-        Pose2d startPose = new Pose2d(62, -14, Math.toRadians(-180));//Todo find start pos
+        Components.operateIntakeLift(true);
+
+        Pose2d startPose = new Pose2d(62, -14, Math.toRadians(-180));
         drive = new MecanumDrive(hardwareMap, startPose);
 
         launcherSM = new LauncherStateMachine();
@@ -46,15 +49,17 @@ public class redFourPlusPark extends OpMode {
 
         // Build RoadRunner 1.0 Action Trajectory
         moveAndParkAction = drive.actionBuilder(startPose)
-                .strafeTo(new Vector2d(48,-24))
-                .splineTo(new Vector2d(-6,-60),Math.toRadians(-180)) //todo
+                .strafeTo(new Vector2d(48, -24))
+                .splineTo(new Vector2d(-6, -60), Math.toRadians(-180))
                 .build();
     }
 
     @Override
     public void start() {
         autoState = AutoState.LAUNCH_BALLS;
+        turretSM.setState(TurretStateMachine.State.GARDEN_AUTO);
         launcherSM.startVolleySequence();
+        Components.operateIntakeLift(false);
     }
 
     @Override
@@ -66,6 +71,7 @@ public class redFourPlusPark extends OpMode {
 
                 // Once the 2-volley launcher sequence completes, move to RoadRunner driving stage
                 if (!launcherSM.isVolleySequenceActive()) {
+                    Components.operateIntakeLift(true);
                     autoState = AutoState.DRIVE_AND_PARK;
                 }
                 break;
@@ -86,6 +92,7 @@ public class redFourPlusPark extends OpMode {
                 break;
 
             case COMPLETE:
+                Components.operateIntakeLift(true);
                 launcherSM.idle();
                 launcherSM.update();
                 turretSM.update();

@@ -4,12 +4,8 @@ import static org.firstinspires.ftc.teamcode.aProccedural.Components.depollenato
 import static org.firstinspires.ftc.teamcode.aProccedural.Components.depollenatorRight;
 import static org.firstinspires.ftc.teamcode.aProccedural.Components.intakeLift;
 import static org.firstinspires.ftc.teamcode.aProccedural.Components.launcher;
-import static org.firstinspires.ftc.teamcode.aProccedural.Constants.depollenatorleft_high;
-import static org.firstinspires.ftc.teamcode.aProccedural.Constants.depollenatorleft_low;
-import static org.firstinspires.ftc.teamcode.aProccedural.Constants.depollenatorright_high;
-import static org.firstinspires.ftc.teamcode.aProccedural.Constants.depollenatorright_low;
-import static org.firstinspires.ftc.teamcode.aProccedural.Constants.intake_high;
-import static org.firstinspires.ftc.teamcode.aProccedural.Constants.intake_low;
+import static org.firstinspires.ftc.teamcode.aProccedural.Constants.depollenatorExtended;
+import static org.firstinspires.ftc.teamcode.aProccedural.Constants.intakeLiftUp;
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.reset_Motors;
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.spinUpTime;
 
@@ -32,9 +28,6 @@ public class CompDriveV1 extends OpMode {
     private TurretStateMachine turretSM;
     private MecanumDrive drive;
 
-    private boolean intakeLiftUp;
-    private boolean depollenatorExtended;
-
     @Override
     public void init() {
         Components.initComponents(hardwareMap);
@@ -43,13 +36,13 @@ public class CompDriveV1 extends OpMode {
         input = new Input();
         launcherSM = new LauncherStateMachine();
         turretSM = new TurretStateMachine();
-        drive = new MecanumDrive(hardwareMap, new Pose2d(0, 0, 0));
+        drive = new MecanumDrive(hardwareMap, new Pose2d(-62, 14, 0));
     }
 
     @Override
     public void start() {
-        intakeLiftUp = true;
-        depollenatorExtended = true;
+        Components.operateIntakeLift(false);
+        Components.operateDepollenator(true);
     }
 
     @Override
@@ -86,23 +79,12 @@ public class CompDriveV1 extends OpMode {
 
         // --- Intake Lift Toggle (Left Bumper) ---
         if (input.left_bumper.down()) {
-            intakeLiftUp = !intakeLiftUp;
-        }
-
-        if (intakeLift != null) {
-            intakeLift.setPosition(intakeLiftUp ? intake_high : intake_low);
+            Components.toggleIntakeLift();
         }
 
         // --- Depollenator Toggle (Right Bumper) ---
         if (input.right_bumper.down()) {
-            depollenatorExtended = !depollenatorExtended;
-        }
-
-        if (depollenatorLeft != null) {
-            depollenatorLeft.setPosition(depollenatorExtended ? depollenatorleft_high : depollenatorleft_low);
-        }
-        if (depollenatorRight != null) {
-            depollenatorRight.setPosition(depollenatorExtended ? depollenatorright_high : depollenatorright_low);
+            Components.toggleDepollenator();
         }
 
         // --- Toggle Intake Direction ---

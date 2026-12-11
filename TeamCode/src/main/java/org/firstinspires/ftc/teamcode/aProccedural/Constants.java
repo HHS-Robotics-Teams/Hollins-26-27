@@ -9,26 +9,31 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 public class Constants {
     public static double launcher_Idle_Velocity = 500;
-    public static double launcher_Launching_Velocity = 1480;
+    public static double launcher_Launching_Velocity = 1500;
     public static double launch_Threshold = 50;
 
     // Launcher Custom PIDF Coefficients
-    public static double launcher_kP = 0.002405; // Do not change 0.0008
+    public static double launcher_kP = 0.002000; // Do not change 0.0008
     public static double launcher_kI = 0.000000; // Do not change 0.0001
-    public static double launcher_kD = 0.000035; // Do not change 0.000080
-    public static double launcher_kF = 0.000422; // Do not change 0.000420
+    public static double launcher_kD = 0.000050; // Do not change 0.000080
+    public static double launcher_kF = 0.000425; // Do not change 0.000420
 
     public static double turret_Power = 0.5;
-    public static int intake_Power = 1;
+    public static double intake_Power = 0.75;
     public static int feed_Roller_Power = 1;
 
     // Positions
     public static int turret_Min_Pos = 0;
-    public static int turret_Left_Pos = -710;
+    public static int turret_Auto_Garden = 10;
+    public static int turret_Auto_Flower = -10;
+    public static int turret_Four_Plus_Eight_Tip_Two = 1300;
+
+    public static int turret_Left_Pos = -690;
     public static int turret_Right_Pos = 690;
     public static int turret_Forward_Pos = 0;
-    public static int turret_Backwards_Pos = -1375;
-    public static int turret_Max_Pos = -1940;
+    public static int turret_Backwards_Pos = 1400;
+    public static int turret_Max_Left_Pos = -1300;
+    public static int turret_Max_Right_Pos = 1400;
     public static double intake_low = 0.410;
     public static double intake_high = 0.750;
 
@@ -43,6 +48,8 @@ public class Constants {
     public static boolean INTAKE_REVERSED = false;
     public static boolean INTAKE_RUN = false;
     public static boolean INTAKE_FEED_ROLLERS = false;
+    public static boolean intakeLiftUp = true;
+    public static boolean depollenatorExtended = false;
     public static double LaunchingPower;
     public static double CounterRollerPower;
 

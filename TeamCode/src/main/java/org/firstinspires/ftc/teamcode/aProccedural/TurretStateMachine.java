@@ -1,10 +1,14 @@
 package org.firstinspires.ftc.teamcode.aProccedural;
 
 import static org.firstinspires.ftc.teamcode.aProccedural.Components.turret;
+import static org.firstinspires.ftc.teamcode.aProccedural.Constants.turret_Auto_Flower;
+import static org.firstinspires.ftc.teamcode.aProccedural.Constants.turret_Auto_Garden;
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.turret_Backwards_Pos;
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.turret_Forward_Pos;
+import static org.firstinspires.ftc.teamcode.aProccedural.Constants.turret_Four_Plus_Eight_Tip_Two;
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.turret_Left_Pos;
-import static org.firstinspires.ftc.teamcode.aProccedural.Constants.turret_Max_Pos;
+import static org.firstinspires.ftc.teamcode.aProccedural.Constants.turret_Max_Left_Pos;
+import static org.firstinspires.ftc.teamcode.aProccedural.Constants.turret_Max_Right_Pos;
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.turret_Min_Pos;
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.turret_Power;
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.turret_Right_Pos;
@@ -15,7 +19,8 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 
 /**
  * State Machine to control and test the Turret mechanism's positioning capabilities.
- * Dynamically enforces position limits set in Constants.java to prevent moving beyond max bounds.
+ * Dynamically enforces position limits set in Constants.java (turret_Max_Left_Pos & turret_Max_Right_Pos)
+ * to prevent moving beyond max bounds.
  * Supports dynamic field tracking to keep the turret aimed at the center Hive (0, 0).
  */
 public class TurretStateMachine {
@@ -27,14 +32,17 @@ public class TurretStateMachine {
         BACKWARD,
         TRACK_HIVE,
         CUSTOM_TARGET,
-        MANUAL
+        MANUAL,
+        GARDEN_AUTO,
+        FLOWER_AUTO,
+        FOUR_PLUS_EIGHT_TIP_TWO
     }
 
     // Center of the Field (Hive)
     public static final Vector2d HIVE_CENTER = new Vector2d(0, 0);
 
-    // Ticks per radian calculated from calibrated 180 degree backward position (-1375 ticks)
-    public static final double TICKS_PER_RADIAN = 1375.0 / Math.PI;
+    // Ticks per radian calculated from calibrated 180 degree backward position (1400 ticks)
+    public static final double TICKS_PER_RADIAN = 1400.0 / Math.PI;
 
     private State currentState = State.FORWARD;
     private int targetPosition = turret_Forward_Pos;
@@ -54,17 +62,17 @@ public class TurretStateMachine {
     }
 
     /**
-     * Dynamically resolves the minimum encoder limit defined in Constants.java.
+     * Dynamically resolves the minimum (leftmost) encoder limit defined in Constants.java.
      */
     public static int getMinLimit() {
-        return Math.min(turret_Max_Pos, Math.min(turret_Min_Pos, turret_Left_Pos));
+        return Math.min(turret_Max_Left_Pos, turret_Max_Right_Pos);
     }
 
     /**
-     * Dynamically resolves the maximum encoder limit defined in Constants.java.
+     * Dynamically resolves the maximum (rightmost) encoder limit defined in Constants.java.
      */
     public static int getMaxLimit() {
-        return Math.max(turret_Right_Pos, Math.max(turret_Min_Pos, turret_Forward_Pos));
+        return Math.max(turret_Max_Left_Pos, turret_Max_Right_Pos);
     }
 
     /** Use these limits (ticks) instead of the Constants.java ones, for this instance only. */
@@ -127,9 +135,18 @@ public class TurretStateMachine {
                 setTargetPosition(turret_Backwards_Pos);
                 break;
             case TRACK_HIVE:
+            case GARDEN_AUTO:
+                setTargetPosition(turret_Auto_Garden);
+                break;
+            case FLOWER_AUTO:
+                setTargetPosition(turret_Auto_Flower);
+                break;
+            case FOUR_PLUS_EIGHT_TIP_TWO:
+                setTargetPosition(turret_Four_Plus_Eight_Tip_Two);
             case CUSTOM_TARGET:
             case MANUAL:
                 break;
+
         }
     }
 
@@ -162,8 +179,9 @@ public class TurretStateMachine {
         // Normalize relative angle to [-PI, PI]
         relativeAngleRad = Math.atan2(Math.sin(relativeAngleRad), Math.cos(relativeAngleRad));
 
-        // Convert relative angle in radians to encoder target ticks
-        int targetTicks = (int) Math.round(relativeAngleRad * TICKS_PER_RADIAN);
+        // Convert relative angle in radians to encoder target ticks.
+        // Inverted (-relativeAngleRad) because physical motor encoder ticks decrease (negative) when turning LEFT.
+        int targetTicks = (int) Math.round(-relativeAngleRad * TICKS_PER_RADIAN);
 
         // Apply position bounds dynamically from Constants.java
         setTargetPosition(targetTicks);
@@ -171,7 +189,7 @@ public class TurretStateMachine {
     }
 
     public void setTargetPosition(int pos) {
-        // Enforce safety limits dynamically from Constants.java
+        // Enforce safety limits dynamically from Constants.java (turret_Max_Left_Pos & turret_Max_Right_Pos)
         int minLimit = getActiveMinLimit();
         int maxLimit = getActiveMaxLimit();
         this.targetPosition = Math.max(minLimit, Math.min(maxLimit, pos));

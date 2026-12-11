@@ -25,6 +25,7 @@ import static java.lang.Math.abs;
  * State Machine to control Launcher, Turret, Intake, and Feed Rollers.
  * Supports a 2-volley launch sequence (Spin Up -> Volley 1 -> Pause -> Volley 2 -> Idle).
  * Strictly verifies launcher velocity before feeding each volley to prevent undershooting.
+ * Supports temporary custom launching velocity setpoints (e.g. for specific autonomous shots).
  */
 public class LauncherStateMachine {
 
@@ -44,11 +45,23 @@ public class LauncherStateMachine {
     private int turretTargetPosition = 0;
     private boolean intakeReversed = false;
     private double targetVelocity;
+    private double customLaunchingVelocity = -1;
 
     public LauncherStateMachine() {
         targetVelocity = launcher_Idle_Velocity;
         stateTimer.reset();
         launcherPIDF = new PIDFController(launcher_kP, launcher_kI, launcher_kD, launcher_kF);
+    }
+
+    /**
+     * Resolves the active launching velocity setpoint (custom if set, or default launcher_Launching_Velocity).
+     */
+    public double getActiveLaunchingVelocity() {
+        return customLaunchingVelocity > 0 ? customLaunchingVelocity : launcher_Launching_Velocity;
+    }
+
+    public void setCustomLaunchingVelocity(double velocity) {
+        this.customLaunchingVelocity = velocity;
     }
 
     /**
@@ -76,7 +89,7 @@ public class LauncherStateMachine {
         // --- 1. Automatic 2-Volley Sequence State Transitions ---
         switch (currentState) {
             case SPIN_UP:
-                // Auto-advance to Volley 1 STRICTLY when launcher reaches target launching velocity
+                // Auto-advance to Volley 1 STRICTLY when launcher reaches active launching velocity
                 if (isSpunUp()) {
                     setState(State.LAUNCHING_ONE);
                 }
@@ -108,6 +121,8 @@ public class LauncherStateMachine {
         }
 
         // --- 2. Hardware Outputs Executed Every Frame for Active State ---
+        double activeLaunchingVel = getActiveLaunchingVelocity();
+
         switch (currentState) {
             case IDLE:
                 targetVelocity = launcher_Idle_Velocity;
@@ -125,14 +140,14 @@ public class LauncherStateMachine {
                 break;
 
             case SPIN_UP:
-                targetVelocity = launcher_Launching_Velocity;
+                targetVelocity = activeLaunchingVel;
                 intakeFront.setPower(0);
                 conveyor.setPower(0);
                 if (counterRoller != null) counterRoller.setPower(1.0);
                 break;
 
             case LAUNCHING_ONE:
-                targetVelocity = launcher_Launching_Velocity;
+                targetVelocity = activeLaunchingVel;
                 if (counterRoller != null) counterRoller.setPower(1.0);
                 // Only feed if flywheel velocity is actively at target speed; pause feeding if velocity drops
                 if (isSpunUp()) {
@@ -145,14 +160,14 @@ public class LauncherStateMachine {
                 break;
 
             case PAUSE_BETWEEN_VOLLEYS:
-                targetVelocity = launcher_Launching_Velocity;
+                targetVelocity = activeLaunchingVel;
                 intakeFront.setPower(0);
                 conveyor.setPower(0);
                 if (counterRoller != null) counterRoller.setPower(1.0);
                 break;
 
             case LAUNCHING_TWO:
-                targetVelocity = launcher_Launching_Velocity;
+                targetVelocity = activeLaunchingVel;
                 if (counterRoller != null) counterRoller.setPower(1.0);
                 // Only feed if flywheel velocity is actively at target speed; pause feeding if velocity drops
                 if (isSpunUp()) {
@@ -178,6 +193,10 @@ public class LauncherStateMachine {
         if (this.currentState != newState) {
             this.currentState = newState;
             stateTimer.reset();
+            // Automatically reset custom launching velocity override when sequence finishes
+            if (newState == State.IDLE) {
+                customLaunchingVelocity = -1;
+            }
         }
     }
 
@@ -212,12 +231,28 @@ public class LauncherStateMachine {
         setState(State.SPIN_UP);
     }
 
+    /**
+     * Triggers the 2-volley launch sequence with a custom target launching velocity (e.g. 1440.0 ticks/s).
+     */
+    public void startVolleySequence(double customTargetVelocity) {
+        setCustomLaunchingVelocity(customTargetVelocity);
+        setState(State.SPIN_UP);
+    }
+
     public void spinUp() {
         startVolleySequence();
     }
 
+    public void spinUp(double customTargetVelocity) {
+        startVolleySequence(customTargetVelocity);
+    }
+
     public void launch() {
         startVolleySequence();
+    }
+
+    public void launch(double customTargetVelocity) {
+        startVolleySequence(customTargetVelocity);
     }
 
     public boolean isVolleySequenceActive() {
@@ -230,8 +265,8 @@ public class LauncherStateMachine {
     // --- Turret & Intake Controls ---
 
     public void setTurretTargetPosition(int targetPosition) {
-        int minLimit = Math.min(Constants.turret_Max_Pos, Math.min(Constants.turret_Min_Pos, Constants.turret_Left_Pos));
-        int maxLimit = Math.max(Constants.turret_Right_Pos, Math.max(Constants.turret_Min_Pos, Constants.turret_Forward_Pos));
+        int minLimit = Math.min(Constants.turret_Max_Left_Pos, Constants.turret_Max_Right_Pos);
+        int maxLimit = Math.max(Constants.turret_Max_Left_Pos, Constants.turret_Max_Right_Pos);
         this.turretTargetPosition = Math.max(minLimit, Math.min(maxLimit, targetPosition));
     }
 
@@ -256,6 +291,7 @@ public class LauncherStateMachine {
     }
 
     public boolean isSpunUp() {
-        return abs(launcher.getVelocity() - launcher_Launching_Velocity) <= launch_Threshold;
+        return abs(launcher.getVelocity() - getActiveLaunchingVelocity()) <= launch_Threshold;
     }
+
 }
