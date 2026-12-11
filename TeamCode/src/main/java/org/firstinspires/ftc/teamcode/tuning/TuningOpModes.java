@@ -46,6 +46,7 @@ import org.firstinspires.ftc.teamcode.PinpointLocalizer;
 import org.firstinspires.ftc.teamcode.TankDrive;
 import org.firstinspires.ftc.teamcode.ThreeDeadWheelLocalizer;
 import org.firstinspires.ftc.teamcode.TwoDeadWheelLocalizer;
+import org.firstinspires.ftc.teamcode.robots.nerdvana.Nerdvana;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -70,14 +71,6 @@ public final class TuningOpModes {
 
     private static PinpointView makePinpointView(PinpointLocalizer pl) {
         return new PinpointView() {
-            @Override
-            public float getHeadingVelocity() {
-                return tempGetToFix(UnnormalizedAngleUnit.RADIANS);
-            }
-
-            public float tempGetToFix(UnnormalizedAngleUnit unit) {
-                return (float) pl.driver.getHeadingVelocity(unit);
-            }
             GoBildaPinpointDriver.EncoderDirection parDirection = pl.initialParDirection;
             GoBildaPinpointDriver.EncoderDirection perpDirection = pl.initialPerpDirection;
 
@@ -96,6 +89,7 @@ public final class TuningOpModes {
                 return pl.driver.getEncoderY();
             }
 
+            @Override
             public float getHeadingVelocity(UnnormalizedAngleUnit unit) {
                 return (float) pl.driver.getHeadingVelocity(unit);
             }

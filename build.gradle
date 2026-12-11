@@ -5,14 +5,20 @@
  */
 
 buildscript {
+    ext {
+        agp_version = '8.13.2'
+        agp_version1 = '9.4.1'
+    }
     repositories {
         mavenCentral()
         google()
     }
-    dependencies {
-        // Note for FTC Teams: Do not modify this yourself.
-        classpath 'com.android.tools.build:gradle:8.8.2'
-    }
+}
+
+plugins {
+    // Note for FTC Teams: Do not modify this yourself.
+    id 'com.android.application' version '9.4.1' apply false
+    id 'com.android.library' version '9.4.0' apply false
 }
 
 // This is now required because aapt2 has to be downloaded from the
@@ -22,6 +28,8 @@ allprojects {
         mavenCentral()
         google()
     }
+    // Redirect build output directory outside OneDrive to prevent file-locking AccessDeniedExceptions
+    layout.buildDirectory.set(file("${System.getProperty('user.home')}/.ftc_builds/Hollins-26-27/${project.name}"))
 }
 
 repositories {

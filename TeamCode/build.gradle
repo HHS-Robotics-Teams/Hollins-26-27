@@ -1,3 +1,5 @@
+apply plugin: 'com.android.application'
+
 //
 // build.gradle in TeamCode
 //
@@ -7,7 +9,6 @@
 // the build definitions, you can place those customizations in this file, but
 // please think carefully as to whether such customizations are really necessary
 // before doing so.
-
 
 // Custom definitions may go here
 
@@ -24,14 +25,23 @@ android {
         }
         jniLibs.useLegacyPackaging true
     }
+
+    // Meet build: FTC does not allow co-processors on the robot, so a meet build leaves out all
+    // UNO Q code (teamcode/unoq/). Build with -PmeetBuild (tools/meet-build.sh). Main code must
+    // never import from unoq/; the meet build failing to compile is how that rule is checked.
+    // -PmeetBuild or -PmeetBuild=true turns it on; absent or false leaves it off.
+    def meet = project.findProperty('meetBuild')
+    if (meet != null && meet.toString() != 'false') {
+        sourceSets.main.java.filter.exclude('**/unoq/**')
+    }
 }
 
 dependencies {
     implementation project(':FtcRobotController')
-    implementation "com.acmerobotics.roadrunner:ftc:0.1.23"
+    implementation "com.acmerobotics.roadrunner:ftc:0.1.25"
     implementation "com.acmerobotics.roadrunner:core:1.0.1"
     implementation "com.acmerobotics.roadrunner:actions:1.0.1"
-    implementation "com.acmerobotics.dashboard:dashboard:0.4.17"
+    implementation "com.acmerobotics.dashboard:dashboard:0.6.0"
 }
 
 repositories {
