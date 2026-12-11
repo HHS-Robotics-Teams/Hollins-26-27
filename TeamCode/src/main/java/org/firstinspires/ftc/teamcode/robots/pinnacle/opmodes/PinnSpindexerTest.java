@@ -1,30 +1,19 @@
-package org.firstinspires.ftc.teamcode.OpModes.Telop;
+package org.firstinspires.ftc.teamcode.robots.pinnacle.opmodes;
 
-import static org.firstinspires.ftc.teamcode.aProccedural.Components.intakeFront;
-import static org.firstinspires.ftc.teamcode.aProccedural.Components.leftFront;
-import static org.firstinspires.ftc.teamcode.aProccedural.Components.leftRear;
-import static org.firstinspires.ftc.teamcode.aProccedural.Components.rightFront;
-import static org.firstinspires.ftc.teamcode.aProccedural.Components.rightRear;
-import static org.firstinspires.ftc.teamcode.aProccedural.Components.spindexer;
-import static org.firstinspires.ftc.teamcode.aProccedural.Components.launcher;
-import static org.firstinspires.ftc.teamcode.aProccedural.Components.counterRoller;
-
-
-import static java.lang.Thread.sleep;
-
-import androidx.core.view.KeyEventDispatcher;
+import static org.firstinspires.ftc.teamcode.robots.pinnacle.PinnComponents.spindexer;
+import static org.firstinspires.ftc.teamcode.robots.pinnacle.PinnComponents.launcher;
+import static org.firstinspires.ftc.teamcode.robots.pinnacle.PinnComponents.counterRoller;
 
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-import org.firstinspires.ftc.robotcore.internal.camera.delegating.DelegatingCaptureSequence;
-import org.firstinspires.ftc.teamcode.aProccedural.Components;
+import org.firstinspires.ftc.teamcode.robots.pinnacle.PinnComponents;
 import org.firstinspires.ftc.teamcode.aProccedural.Input;
 
-@TeleOp(name = "Spindexer_Test")
-public class spindexerTest extends OpMode {
+@TeleOp(name = "Pinnacle Spindexer Test", group = "Pinnacle")
+public class PinnSpindexerTest extends OpMode {
 
     // Variables
     // Setup
@@ -40,7 +29,7 @@ public class spindexerTest extends OpMode {
     @Override
     public void init() {
         // Setup
-        Components.initComponents(hardwareMap);
+        PinnComponents.initComponents(hardwareMap);
         input = new Input();
 
         // Spindexer

@@ -1,23 +1,21 @@
-package org.firstinspires.ftc.teamcode.OpModes.Telop;
+package org.firstinspires.ftc.teamcode.robots.pinnacle.opmodes;
 
-import static org.firstinspires.ftc.teamcode.aProccedural.Components.intakeFront;
-import static org.firstinspires.ftc.teamcode.aProccedural.Components.launcher;
-import static org.firstinspires.ftc.teamcode.aProccedural.Components.leftFront;
-import static org.firstinspires.ftc.teamcode.aProccedural.Components.leftRear;
-import static org.firstinspires.ftc.teamcode.aProccedural.Components.rightFront;
-import static org.firstinspires.ftc.teamcode.aProccedural.Components.rightRear;
-import static org.firstinspires.ftc.teamcode.aProccedural.Components.spindexer;
-import static org.firstinspires.ftc.teamcode.aProccedural.Components.counterRoller;
+import static org.firstinspires.ftc.teamcode.robots.pinnacle.PinnComponents.launcher;
+import static org.firstinspires.ftc.teamcode.robots.pinnacle.PinnComponents.leftFront;
+import static org.firstinspires.ftc.teamcode.robots.pinnacle.PinnComponents.leftRear;
+import static org.firstinspires.ftc.teamcode.robots.pinnacle.PinnComponents.rightFront;
+import static org.firstinspires.ftc.teamcode.robots.pinnacle.PinnComponents.rightRear;
+import static org.firstinspires.ftc.teamcode.robots.pinnacle.PinnComponents.spindexer;
 
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 
-import org.firstinspires.ftc.teamcode.aProccedural.Components;
+import org.firstinspires.ftc.teamcode.robots.pinnacle.PinnComponents;
 import org.firstinspires.ftc.teamcode.aProccedural.Input;
 
-@TeleOp(name = "M1_Telop")
-public class M1_Telop extends OpMode {
+@TeleOp(name = "Pinnacle TeleOp", group = "Pinnacle")
+public class PinnTeleOp extends OpMode {
 
     enum LaunchState {
         IDLE,
@@ -41,7 +39,7 @@ public class M1_Telop extends OpMode {
 
     @Override
     public void init() {
-        Components.initComponents(hardwareMap);
+        PinnComponents.initComponents(hardwareMap);
         input = new Input();
 
         spindexer.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
@@ -66,24 +64,24 @@ public class M1_Telop extends OpMode {
         // Left Trigger: Intake only
         intakeReverse = input.a.held();
         if (input.left_trigger.down() && !intakeReverse) {
-            intakeTest.setAllIntake(1);
+            PinnIntakeTest.setAllIntake(1);
         } else if (input.left_trigger.down() && intakeReverse) {
-            intakeTest.setAllIntake(-1);
+            PinnIntakeTest.setAllIntake(-1);
         }
         if (input.left_trigger.up()) {
-            intakeTest.setAllIntake(0);
+            PinnIntakeTest.setAllIntake(0);
         }
 
         // Right Trigger: Intake + Spindexer
         if (input.right_trigger.down() && !intakeReverse) {
-            intakeTest.setAllIntake(1);
+            PinnIntakeTest.setAllIntake(1);
             spindexer.setPower(0.5);
         } else if (input.right_trigger.down() && intakeReverse) {
-            intakeTest.setAllIntake(-1);
+            PinnIntakeTest.setAllIntake(-1);
             spindexer.setPower(-0.5);
         }
         if (input.right_trigger.up()) {
-            intakeTest.setAllIntake(0);
+            PinnIntakeTest.setAllIntake(0);
             spindexer.setPower(0);
         }
 
@@ -122,7 +120,7 @@ public class M1_Telop extends OpMode {
             case LAUNCHING:
                 // Run launcher, intake, and spindexer together
                 launcher.setVelocity(adjustSpeed);
-                intakeTest.setAllIntake(1);
+                PinnIntakeTest.setAllIntake(1);
                 spindexer.setPower(1);
 
                 telemetry.addData("Launcher Status", "LAUNCHING!");
@@ -130,7 +128,7 @@ public class M1_Telop extends OpMode {
                 // Return to IDLE when X is released or stopped
                 if (input.x.up()) {
                     launcher.setVelocity(0);
-                    intakeTest.setAllIntake(0);
+                    PinnIntakeTest.setAllIntake(0);
                     spindexer.setPower(0);
                     launchState = LaunchState.IDLE;
                 }

@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.aProccedural;
+package org.firstinspires.ftc.teamcode.robots.pinnacle;
 
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -7,7 +7,8 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 
-public class Components {
+/** Pinnacle's hardware: its own device names and directions. Shared code must not depend on this class. */
+public class PinnComponents {
     public static DcMotor leftFront;
     public static DcMotor rightFront;
     public static DcMotor leftRear;
