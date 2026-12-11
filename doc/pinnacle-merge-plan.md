@@ -1,6 +1,7 @@
 # Pinnacle merge plan
 
-Status: **DRAFT, nothing merged yet** (started 2026-12-11)
+Status: **merged and building on `27519-M2-BW` (2026-12-11), not yet installed or tested on Pinnacle.** Steps 2 to 5 are done.
+Next: step 1, then step 6. "Pinnacle now" below means before the merge.
 
 Goal: bring the shared code from Josh's latest branch, `15006-Josh-Testing`, into Pinnacle's branch, and give Pinnacle its own
 `robots/pinnacle/` folder, without changing how Pinnacle drives, intakes or launches today.
@@ -174,37 +175,40 @@ Op modes move to `robots/pinnacle/opmodes/`, in the Driver Station group `Pinnac
 - [ ] Record today's behavior: drive, strafe, turn, intake, launch, and which way `M1_Auto` moves.
 
 ### 2. Prepare Pinnacle's branch (one commit, before the merge)
-- [ ] Move `Components.java` and the op modes to `robots/pinnacle/`, with the new class and Driver Station names.
-- [ ] Remove the old `Auto/` folder completely.
-- [ ] Put `Constants.java` and `ComponentsExample.java` back to the version both branches started from.
+- [x] Move `Components.java` and the op modes to `robots/pinnacle/`, with the new class and Driver Station names.
+- [x] Remove the old `Auto/` folder completely.
+- [x] Put `Constants.java` and `ComponentsExample.java` back to the version both branches started from.
 
-This should leave nothing to conflict, and keeps Pinnacle's moves separate from the merge.
+Result: the merge had no conflicts, and Pinnacle's moves are a separate commit.
 
 ### 3. Merge
-- [ ] Fetch, then merge `origin/15006-Josh-Testing` into `27519-M2-BW`.
-- [ ] Check that no folder names differ only by capital letters.
+- [x] Fetch, then merge `origin/15006-Josh-Testing` into `27519-M2-BW`.
+- [x] Check that no folder names differ only by capital letters.
 
 ### 4. Add the Pinnacle profile
-- [ ] Create the profile files above and register the robot. Hub logo RIGHT, USB BACKWARD.
-- [ ] Change the four drive names in `PinnComponents`, reverse the left side, and flip the sign of drive powers in
+- [x] Create the profile files above and register the robot. Hub logo RIGHT, USB BACKWARD.
+- [x] Change the four drive names in `PinnComponents`, reverse the left side, and flip the sign of drive powers in
       the TeleOp, the drive test and the AUTO.
-- [ ] Correct the device names in `CLAUDE.md` and add Pinnacle to its robot table.
+- [x] Correct the device names in `CLAUDE.md` and add Pinnacle to its robot table.
 
 ### 5. Build checks (on the PC)
-- [ ] Practice build and meet build (`-PmeetBuild`) both compile, and MeepMeep compiles.
-- [ ] No two op modes share a name, even ignoring capitals.
-- [ ] Files used by Nerdvana and theCube are unchanged from `15006-Josh-Testing`, except the agreed shared fixes.
+- [x] Practice build and meet build (`-PmeetBuild`) both compile, and MeepMeep compiles.
+- [x] No two op modes share a name, even ignoring capitals.
+- [x] Files used by Nerdvana and theCube are unchanged from `15006-Josh-Testing`, except the
+      new line in `RobotProfiles.java` (none of the shared fixes are in yet).
 
 ### 6. On Pinnacle, wheels off the floor first
 - [ ] Keep a copy of the old config, so the old code can still run if we need to go back.
 - [ ] Make the new config named `pinnacle`, with the four new drive names. Update the Driver Station app to 12.0.
 - [ ] `Pinnacle Drive Test`: each wheel turns the right way, then drive, strafe and turn on the floor.
 - [ ] `Pinnacle Intake Test`, `Pinnacle Spindexer Test`, then `Pinnacle TeleOp`: same as step 1.
-- [ ] `Pinnacle Move Auto`: moves the same way as step 1.
+- [ ] `Pinnacle Move Auto` (clear space behind the robot: it drives backward for 0.5 s at 75% power): moves the same way as step 1.
 - [ ] `Drive [pinn]`: drives correctly, and x, y and heading change the right way when the robot is pushed
       forward, pushed left and turned left (all should go up).
 
 ### 7. Road Runner tuning (separate job, after the merge works)
+Until `kS` and `kV` are measured they are 0, so the shared test AUTOs run on Pinnacle but the robot doesn't move.
+
 - [ ] `DeadWheelDirectionDebugger`, `ForwardPushTest`, then the rest in the order given in the Robot Configs doc; record
       results in `Pinnacle.java`.
 

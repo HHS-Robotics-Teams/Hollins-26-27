@@ -7,12 +7,15 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 
-/** Pinnacle's hardware: its own device names and directions. Shared code must not depend on this class. */
+/**
+ * Pinnacle's hardware. The drive motors use the same config names as every robot (MecanumDrive needs them);
+ * the intake, spindexer, launcher and counter roller keep Pinnacle's own names. Only Pinnacle code uses this class.
+ */
 public class PinnComponents {
-    public static DcMotor leftFront;
-    public static DcMotor rightFront;
-    public static DcMotor leftRear;
-    public static DcMotor rightRear;
+    public static DcMotor frontLeft;
+    public static DcMotor frontRight;
+    public static DcMotor backLeft;
+    public static DcMotor backRight;
     public static DcMotor intakeFront;
     public static DcMotor intakeRear;
     public static DcMotor spindexer;
@@ -22,18 +25,21 @@ public class PinnComponents {
     public static CRServo counterRoller;
 
     public static void initComponents(HardwareMap hardwareMap) {
-        leftFront = hardwareMap.get(DcMotor.class, "leftfront");
-        rightFront = hardwareMap.get(DcMotor.class, "rightfront");
-        leftRear = hardwareMap.get(DcMotor.class, "leftrear");
-        rightRear = hardwareMap.get(DcMotor.class, "rightrear");
+        frontLeft = hardwareMap.get(DcMotor.class, "frontleft");
+        frontRight = hardwareMap.get(DcMotor.class, "frontright");
+        backLeft = hardwareMap.get(DcMotor.class, "backleft");
+        backRight = hardwareMap.get(DcMotor.class, "backright");
 
-        leftFront.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        rightFront.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        leftRear.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        rightRear.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        frontLeft.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        frontRight.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        backLeft.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        backRight.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
-        rightFront.setDirection(DcMotorSimple.Direction.REVERSE);
-        rightRear.setDirection(DcMotorSimple.Direction.REVERSE);
+        // same as Pinnacle.java: left side reversed, so positive power on every wheel drives forward
+        frontLeft.setDirection(DcMotorSimple.Direction.REVERSE);
+        backLeft.setDirection(DcMotorSimple.Direction.REVERSE);
+        frontRight.setDirection(DcMotorSimple.Direction.FORWARD);
+        backRight.setDirection(DcMotorSimple.Direction.FORWARD);
 
         intakeFront= hardwareMap.get(DcMotor.class,"intakefront");
         intakeFront.setDirection(DcMotorSimple.Direction.FORWARD);

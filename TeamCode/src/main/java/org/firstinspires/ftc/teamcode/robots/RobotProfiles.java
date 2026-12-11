@@ -4,6 +4,7 @@ import com.qualcomm.ftccommon.configuration.RobotConfigFile;
 import com.qualcomm.ftccommon.configuration.RobotConfigFileManager;
 
 import org.firstinspires.ftc.teamcode.robots.nerdvana.Nerdvana;
+import org.firstinspires.ftc.teamcode.robots.pinnacle.Pinnacle;
 import org.firstinspires.ftc.teamcode.robots.thecube.TheCube;
 
 import java.util.ArrayList;
@@ -18,7 +19,7 @@ import java.util.List;
  * To add a robot: copy a robots/<robot>/ folder, rename its classes with the new tag, and add it below.
  */
 public final class RobotProfiles {
-    private static final List<Robot> ROBOTS = Arrays.asList(TheCube.ROBOT, Nerdvana.ROBOT);
+    private static final List<Robot> ROBOTS = Arrays.asList(TheCube.ROBOT, Nerdvana.ROBOT, Pinnacle.ROBOT);
 
     private RobotProfiles() {}
 

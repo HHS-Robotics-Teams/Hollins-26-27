@@ -1,10 +1,10 @@
 package org.firstinspires.ftc.teamcode.robots.pinnacle.opmodes;
 
 import static org.firstinspires.ftc.teamcode.robots.pinnacle.PinnComponents.launcher;
-import static org.firstinspires.ftc.teamcode.robots.pinnacle.PinnComponents.leftFront;
-import static org.firstinspires.ftc.teamcode.robots.pinnacle.PinnComponents.leftRear;
-import static org.firstinspires.ftc.teamcode.robots.pinnacle.PinnComponents.rightFront;
-import static org.firstinspires.ftc.teamcode.robots.pinnacle.PinnComponents.rightRear;
+import static org.firstinspires.ftc.teamcode.robots.pinnacle.PinnComponents.frontLeft;
+import static org.firstinspires.ftc.teamcode.robots.pinnacle.PinnComponents.backLeft;
+import static org.firstinspires.ftc.teamcode.robots.pinnacle.PinnComponents.frontRight;
+import static org.firstinspires.ftc.teamcode.robots.pinnacle.PinnComponents.backRight;
 import static org.firstinspires.ftc.teamcode.robots.pinnacle.PinnComponents.spindexer;
 
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
@@ -53,13 +53,13 @@ public class PinnTeleOp extends OpMode {
         input.pollGamepad(gamepad1);
 
         // Drivetrain
-        double y = gamepad1.left_stick_y;
-        double x = -gamepad1.left_stick_x;
-        double rx = -gamepad1.right_stick_x;
-        leftFront.setPower(y + x + rx);
-        leftRear.setPower(y - x + rx);
-        rightFront.setPower(y - x - rx);
-        rightRear.setPower(y + x - rx);
+        double y = -gamepad1.left_stick_y; // forward is positive
+        double x = gamepad1.left_stick_x;
+        double rx = gamepad1.right_stick_x;
+        frontLeft.setPower(y + x + rx);
+        backLeft.setPower(y - x + rx);
+        frontRight.setPower(y - x - rx);
+        backRight.setPower(y + x - rx);
 
         // Left Trigger: Intake only
         intakeReverse = input.a.held();

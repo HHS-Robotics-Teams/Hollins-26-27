@@ -38,13 +38,15 @@ https://claude.ai/code/artifact/e06bb36f-11e8-4ca1-8ced-bda90ed1090b
   shared with MeepMeep), `<Tag>Mechanisms.java` (launch/intake Actions), `<Tag>Autos.java` (approved AUTO list).
 - Add a robot: copy a folder, rename classes with the new tag, add it to `RobotProfiles.ROBOTS`.
 - Live tuning in Dashboard is under the robot's class (e.g. `TheCube.PARAMS`), not `MecanumDrive`.
-- Device names are the same on every robot: `leftFront`, `leftBack`, `rightFront`, `rightBack`, `imu`,
-  `pinpoint` (if fitted). camelCase, config name = Java variable name.
+- Drive and odometry device names are the same on every robot: `frontleft`, `frontright`, `backleft`, `backright`,
+  `imu`, `pinpoint` (if fitted). Names are case-sensitive. Mechanism names may differ per robot (Pinnacle's are in
+  `PinnComponents`); devices added to a robot later use nerdvana's names (`turret`, `Webcam`, ...).
 
 | Robot | Config | Odometry | Hub (logo/USB) | Status |
 | --- | --- | --- | --- | --- |
 | theCube (test bot) | `theCube` | drive encoders, goBILDA 5203 312 RPM direct | LEFT / UP | inPerTick 0.02284, lateralInPerTick 0.02678, trackWidthTicks 550, kS 1.62, kV 0.00406; next: ManualFeedforwardTuner (kA), ManualFeedbackTuner, SplineTest |
 | nerdvana (15006) | `nerdvana` | Pinpoint, 2 goBILDA 4-bar pods | RIGHT / UP | untuned; right side reversed (unconfirmed) |
+| Pinnacle (27519) | `pinnacle` | Pinpoint, 2 pods (added 2026-12-11) | RIGHT / BACKWARD | untuned; left side reversed; turret fixed, no camera |
 
 ## Road Runner notes learned on this robot
 - `RawEncoder` ignores the motor's direction, so `MecanumDrive` applies each reverse flag to both the motor

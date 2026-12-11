@@ -1,9 +1,9 @@
 package org.firstinspires.ftc.teamcode.robots.pinnacle.opmodes;
 
-import static org.firstinspires.ftc.teamcode.robots.pinnacle.PinnComponents.leftFront;
-import static org.firstinspires.ftc.teamcode.robots.pinnacle.PinnComponents.leftRear;
-import static org.firstinspires.ftc.teamcode.robots.pinnacle.PinnComponents.rightFront;
-import static org.firstinspires.ftc.teamcode.robots.pinnacle.PinnComponents.rightRear;
+import static org.firstinspires.ftc.teamcode.robots.pinnacle.PinnComponents.frontLeft;
+import static org.firstinspires.ftc.teamcode.robots.pinnacle.PinnComponents.backLeft;
+import static org.firstinspires.ftc.teamcode.robots.pinnacle.PinnComponents.frontRight;
+import static org.firstinspires.ftc.teamcode.robots.pinnacle.PinnComponents.backRight;
 
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
@@ -20,18 +20,19 @@ public class PinnMoveAuto extends OpMode {
 
     public void start(){
         //PinnSpindexerTest.spinTheDexerLikeCrazy();
-        leftFront.setPower(0.75);
-        leftRear.setPower(0.75);
-        rightFront.setPower(0.75);
-        rightRear.setPower(0.75);
+        // backward (positive is forward): the same way M1_Auto moved before the drive directions were standardized
+        frontLeft.setPower(-0.75);
+        backLeft.setPower(-0.75);
+        frontRight.setPower(-0.75);
+        backRight.setPower(-0.75);
         timeAtStart = getRuntime();
     }
     public void loop(){
         if (getRuntime() > (timeAtStart + .5)){
-            leftFront.setPower(0);
-            leftRear.setPower(0);
-            rightFront.setPower(0);
-            rightRear.setPower(0);
+            frontLeft.setPower(0);
+            backLeft.setPower(0);
+            frontRight.setPower(0);
+            backRight.setPower(0);
         }
     }
 }
