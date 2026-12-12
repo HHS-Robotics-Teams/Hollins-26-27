@@ -176,6 +176,7 @@ public class redFlowerEightPlusPark extends OpMode {
                 break;
 
             case MOVE_TO_PARK:
+                turretSM.setState(TurretStateMachine.State.FORWARD);
                 turretSM.update();
                 launcherSM.update();
 
@@ -188,6 +189,7 @@ public class redFlowerEightPlusPark extends OpMode {
                 break;
 
             case COMPLETE:
+                turretSM.setState(TurretStateMachine.State.FORWARD);
                 launcherSM.idle();
                 Components.operateIntakeLift(true);
                 Components.operateDepollenator(false);

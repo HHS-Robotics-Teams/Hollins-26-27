@@ -4,6 +4,7 @@ import static org.firstinspires.ftc.teamcode.aProccedural.Components.depollenato
 import static org.firstinspires.ftc.teamcode.aProccedural.Components.depollenatorRight;
 import static org.firstinspires.ftc.teamcode.aProccedural.Components.intakeLift;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
@@ -17,6 +18,7 @@ import org.firstinspires.ftc.teamcode.aProccedural.Input;
  * 3. Depollenator Right Servo (depollenatorRight)
  * 4. Both Depollenator Servos simultaneously
  */
+@Disabled
 @TeleOp(name = "Servo Position Finder", group = "Testing")
 public class IntakeServoTest extends OpMode {
 

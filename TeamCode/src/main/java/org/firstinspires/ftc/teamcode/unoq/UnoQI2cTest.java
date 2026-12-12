@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.unoq;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
@@ -22,6 +23,7 @@ import java.util.Locale;
  * Y = read size 92 / 36 / 12 bytes (header + tags; compare times to split hub overhead from wire time).
  * Pass for M6: 5 minutes with 0 errors, frame counter advancing, robot_seq lag <= 2.
  */
+@Disabled
 @TeleOp(name = "UNO Q I2C test", group = "Testing")
 public class UnoQI2cTest extends LinearOpMode {
     // Test pattern the sketch serves (keep in step with the sketch).

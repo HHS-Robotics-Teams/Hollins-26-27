@@ -9,6 +9,7 @@ import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
 import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 import com.qualcomm.hardware.lynx.LynxModule;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -47,6 +48,7 @@ import java.util.Locale;
  *
  * Each run is saved on the Control Hub as /sdcard/FIRST/launcher-logs/*.csv and graphed on FTC Dashboard.
  */
+@Disabled
 @Config
 @TeleOp(name = "Launcher PID Test", group = "Tuning")
 public class LauncherPidTest extends OpMode {

@@ -70,8 +70,7 @@ public class CompDriveV2 extends OpMode {
 
     @Override
     public void start() {
-        Components.operateIntakeLift(false);
-        Components.operateDepollenator(true);
+        // Do not command intake lift or depollenator on start; preserve resting positions
     }
 
     @Override
@@ -100,9 +99,9 @@ public class CompDriveV2 extends OpMode {
             turretSM.setState(TurretStateMachine.State.TRACK_HIVE);
         }
 
-        // If in TRACK_HIVE state, continuously calculate angle to Hive based on pose
+        // If in TRACK_HIVE state, continuously calculate angle to Hive using AprilTag cluster or pose fallback
         if (turretSM.getState() == TurretStateMachine.State.TRACK_HIVE) {
-            turretSM.trackHive(drive.localizer.getPose());
+            turretSM.trackHiveAprilTag(aprilTagHelper, drive.localizer.getPose());
         }
 
         // Keep Launcher state machine informed of active turret target position

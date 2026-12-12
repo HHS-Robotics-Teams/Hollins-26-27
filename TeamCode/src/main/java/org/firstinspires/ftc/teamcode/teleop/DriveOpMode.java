@@ -6,6 +6,7 @@ import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 import com.acmerobotics.roadrunner.Pose2d;
 import com.acmerobotics.roadrunner.PoseVelocity2d;
 import com.acmerobotics.roadrunner.Vector2d;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 
 import org.firstinspires.ftc.teamcode.Drawing;
@@ -20,6 +21,7 @@ import org.firstinspires.ftc.teamcode.robots.Robot;
  *   right stick:  turn
  *   left bumper:  hold for slow mode
  */
+@Disabled
 @Config
 public final class DriveOpMode extends LinearOpMode {
     /** Stick values below this are treated as zero. */

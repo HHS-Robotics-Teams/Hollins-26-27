@@ -13,6 +13,7 @@ import static org.firstinspires.ftc.teamcode.aProccedural.Constants.intake_low;
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.reset_Motors;
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.spinUpTime;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
@@ -36,6 +37,7 @@ import java.util.Locale;
  *
  * Tuning (TICKS_PER_DEG, GAIN, DIRECTION, ...) is live in FTC Dashboard under "NerdTurretAligner".
  */
+@Disabled
 @TeleOp(name = "Nerd Turret Align Test", group = "Testing")
 public class NerdTurretAlignTest extends OpMode {
 

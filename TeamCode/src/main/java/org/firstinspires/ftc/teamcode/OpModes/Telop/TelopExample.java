@@ -20,6 +20,7 @@ import static org.firstinspires.ftc.teamcode.aProccedural.Example.ConstantsExamp
 import static org.firstinspires.ftc.teamcode.aProccedural.Example.ConstantsExample.tiltminpos;
 import static org.firstinspires.ftc.teamcode.aProccedural.Example.ConstantsExample.tiltpickuppos;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -27,7 +28,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.aProccedural.Input;
 import org.firstinspires.ftc.teamcode.aProccedural.Example.ComponentsExample;
-
+@Disabled
 // TODO: do not use this file for you telop this only used as an example
 @TeleOp( name = "TelopExample")
 public class TelopExample extends OpMode {

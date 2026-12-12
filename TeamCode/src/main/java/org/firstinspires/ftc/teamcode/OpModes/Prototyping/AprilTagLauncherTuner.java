@@ -29,6 +29,7 @@ import java.util.List;
  * Interactive Live Tuner for 3-Preset Distance-Based Launcher Velocities (Short, Mid, Far).
  * Integrates AprilTag range detection and allows testing individual presets or dynamic distance firing.
  */
+
 @TeleOp(name = "AprilTag Distance & 3-Velocity Tuner", group = "Tuning")
 public class AprilTagLauncherTuner extends OpMode {
 

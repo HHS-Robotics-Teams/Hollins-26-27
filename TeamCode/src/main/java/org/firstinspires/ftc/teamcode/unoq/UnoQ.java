@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.unoq;
 
 import com.qualcomm.hardware.lynx.LynxI2cDeviceSynch;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.hardware.I2cAddr;
 import com.qualcomm.robotcore.hardware.I2cDeviceSynch;
 import com.qualcomm.robotcore.hardware.I2cDeviceSynchDevice;
@@ -37,6 +38,7 @@ import java.nio.ByteOrder;
  *
  * Robot configuration: add an I2C device of type "UNO Q Vision" named "unoq" on the I2C bus it is wired to.
  */
+@Disabled
 @I2cDeviceType
 @DeviceProperties(name = "UNO Q Vision", xmlTag = "UnoQVision",
         description = "Arduino UNO Q AprilTag co-processor (I2C target 0x52)")

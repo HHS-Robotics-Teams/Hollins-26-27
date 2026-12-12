@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.auto;
 import com.acmerobotics.roadrunner.Action;
 import com.acmerobotics.roadrunner.Pose2d;
 import com.acmerobotics.roadrunner.ftc.Actions;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 
 import org.firstinspires.ftc.teamcode.MecanumDrive;
@@ -12,6 +13,7 @@ import org.firstinspires.ftc.teamcode.field.Routes;
 import org.firstinspires.ftc.teamcode.robots.Robot;
 
 /** Runs one route for one alliance on the active robot. Created by AutoOpModes, not by hand. */
+@Disabled
 public final class RouteOpMode extends LinearOpMode {
     private final Robot robot;
     private final Routes route;

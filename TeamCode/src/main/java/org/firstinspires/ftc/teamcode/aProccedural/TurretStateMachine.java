@@ -17,11 +17,18 @@ import com.acmerobotics.roadrunner.Pose2d;
 import com.acmerobotics.roadrunner.Vector2d;
 import com.qualcomm.robotcore.hardware.DcMotor;
 
+import org.firstinspires.ftc.teamcode.Util.AprilTagHelper;
+import org.firstinspires.ftc.teamcode.Util.AprilTagMethod;
+import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
+import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
+
+import java.util.List;
+
 /**
  * State Machine to control and test the Turret mechanism's positioning capabilities.
  * Dynamically enforces position limits set in Constants.java (turret_Max_Left_Pos & turret_Max_Right_Pos)
  * to prevent moving beyond max bounds.
- * Supports dynamic field tracking to keep the turret aimed at the alliance-specific Hive target.
+ * Supports AprilTag cluster visual tracking and fallback field tracking to keep turret aimed at the Hive.
  */
 public class TurretStateMachine {
 
@@ -55,6 +62,10 @@ public class TurretStateMachine {
 
     public TurretStateMachine() {
         if (turret != null) {
+            if (Constants.autoRan) {
+                // If Auto ran, preserve current physical turret position so it doesn't snap to 0
+                this.targetPosition = turret.getCurrentPosition();
+            }
             setTargetPosition(targetPosition);
             turret.setMode(DcMotor.RunMode.RUN_TO_POSITION);
             turret.setPower(power);
@@ -172,7 +183,71 @@ public class TurretStateMachine {
     }
 
     /**
-     * Continuously tracks the target Hive relative to the robot's current pose.
+     * Aligns the turret using live AprilTag cluster vision.
+     * - If redAuto ran: tracks Red Alliance AprilTag cluster (IDs 30-37 or "RED").
+     * - If blueAuto ran: tracks Blue Alliance AprilTag cluster (IDs 38-45 or "BLUE").
+     * - If no auto ran: aligns directly to (0, 0).
+     * @param aprilTagHelper AprilTag vision helper instance.
+     * @param robotPose Current Pose2d for fallback localizer tracking if tag is temporarily out of view.
+     */
+    public void trackHiveAprilTag(AprilTagHelper aprilTagHelper, Pose2d robotPose) {
+        boolean tagFound = false;
+
+        if (aprilTagHelper != null && (Constants.redAuto || Constants.blueAuto)) {
+            List<AprilTagDetection> detections = aprilTagHelper.getDetections();
+            if (detections != null && !detections.isEmpty()) {
+                AprilTagDetection targetTag = null;
+                for (AprilTagDetection detection : detections) {
+                    if (detection == null || detection.ftcPose == null) continue;
+
+                    int tagId = -1;
+                    if (detection instanceof AprilTagSingleDetection) {
+                        tagId = ((AprilTagSingleDetection) detection).id;
+                    }
+                    String tagName = AprilTagMethod.name(detection);
+
+                    if (Constants.redAuto) {
+                        if ((tagId >= 30 && tagId <= 37) || tagName.toUpperCase().startsWith("RED")) {
+                            targetTag = detection;
+                            break;
+                        }
+                    } else if (Constants.blueAuto) {
+                        if ((tagId >= 38 && tagId <= 45) || tagName.toUpperCase().startsWith("BLUE")) {
+                            targetTag = detection;
+                            break;
+                        }
+                    }
+                }
+
+                if (targetTag != null && targetTag.ftcPose != null) {
+                    double bearingRad = Math.toRadians(targetTag.ftcPose.bearing);
+                    int targetTicks = (int) Math.round(-bearingRad * TICKS_PER_RADIAN);
+                    setTargetPosition(targetTicks);
+                    this.currentState = State.TRACK_HIVE;
+                    tagFound = true;
+                }
+            }
+        }
+
+        // Fallback logic if tag not currently visible or no auto ran
+        if (!tagFound) {
+            if (Constants.redAuto || Constants.blueAuto) {
+                // Auto ran but tag temporarily out of view: use alliance pose target
+                trackHive(robotPose);
+            } else {
+                // If NO auto ran, align directly to (0, 0)
+                if (robotPose != null) {
+                    trackTarget(robotPose.position.x, robotPose.position.y, robotPose.heading.toDouble(), 0, 0);
+                } else {
+                    setTargetPosition(0);
+                    this.currentState = State.TRACK_HIVE;
+                }
+            }
+        }
+    }
+
+    /**
+     * Continuously tracks the target Hive relative to the robot's current pose using localizer coordinates.
      * Automatically applies alliance offset if redAuto or blueAuto ran.
      * @param robotPose Current Pose2d of the robot from RoadRunner or Localizer.
      */

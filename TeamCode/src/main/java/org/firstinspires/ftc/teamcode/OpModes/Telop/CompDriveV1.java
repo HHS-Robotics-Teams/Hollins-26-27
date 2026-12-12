@@ -33,7 +33,7 @@ public class CompDriveV1 extends OpMode {
     @Override
     public void init() {
         Components.initComponents(hardwareMap);
-        //reset_Motors();
+        reset_Motors();
 
         input = new Input();
         launcherSM = new LauncherStateMachine();
@@ -43,8 +43,7 @@ public class CompDriveV1 extends OpMode {
 
     @Override
     public void start() {
-        Components.operateIntakeLift(false);
-        Components.operateDepollenator(true);
+        // Do not command intake lift or depollenator on start; preserve resting positions
     }
 
     @Override

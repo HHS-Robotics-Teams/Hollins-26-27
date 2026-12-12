@@ -6,6 +6,7 @@ import com.acmerobotics.roadrunner.Action;
 import com.acmerobotics.roadrunner.Pose2d;
 import com.acmerobotics.roadrunner.PoseVelocity2d;
 import com.acmerobotics.roadrunner.Vector2d;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.OpModeManager;
 import com.qualcomm.robotcore.eventloop.opmode.OpModeRegistrar;
@@ -39,6 +40,7 @@ import java.util.Locale;
  * Shown on the Driver Station only for theCube ("NoTurretTestOp [cube]").
  * The turn-to-heading numbers are live-tunable in FTC Dashboard under "NoTurretTestOp".
  */
+@Disabled
 @Config
 public class NoTurretTestOp extends LinearOpMode {
     static final int MAX_COMMAND_AGE_MS = 300;

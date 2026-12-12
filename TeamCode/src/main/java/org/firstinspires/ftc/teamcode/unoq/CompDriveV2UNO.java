@@ -16,6 +16,7 @@ import static org.firstinspires.ftc.teamcode.aProccedural.Constants.spinUpTime;
 import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.IMU;
@@ -63,6 +64,7 @@ import java.util.Locale;
  * Config: nerdvana's V1 config plus the I2C device "UNO Q Vision" named "unoq" (and "imu" for yaw;
  * without it yaw is 0, fine while the robot is stopped).
  */
+@Disabled
 @Config
 @TeleOp(name = "CompDriveV2UNO", group = "UNO Q")
 public class CompDriveV2UNO extends OpMode {

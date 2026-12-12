@@ -13,6 +13,7 @@ import static org.firstinspires.ftc.teamcode.aProccedural.Constants.launcher_kI;
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.launcher_kP;
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.reset_Motors;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -27,6 +28,7 @@ import org.firstinspires.ftc.teamcode.aProccedural.PIDFController;
  * 1. Automatic kF, kP, kD calibration via step response measuring max velocity and acceleration.
  * 2. 4-Ball Test Routine measuring RPM drop and recovery time per ball, with auto-adjustment of kP/kD.
  */
+@Disabled
 @TeleOp(name = "Self-Tuning Flywheel & 4-Ball Test", group = "Tuning")
 public class FlywheelAutoTuner extends OpMode {
 

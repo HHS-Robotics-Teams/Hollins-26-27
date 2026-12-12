@@ -10,6 +10,7 @@ import org.firstinspires.ftc.teamcode.aProccedural.LauncherStateMachine;
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.launcher_Launching_Velocity;
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.reset_Motors;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
@@ -18,7 +19,7 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
 import org.firstinspires.ftc.teamcode.aProccedural.Input;
-
+@Disabled
 @TeleOp(name = "Launching_test")
 public class Launching_test extends OpMode {
     private Input input;

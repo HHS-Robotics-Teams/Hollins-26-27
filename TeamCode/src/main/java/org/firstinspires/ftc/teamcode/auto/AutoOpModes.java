@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.auto;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpModeManager;
 import com.qualcomm.robotcore.eventloop.opmode.OpModeRegistrar;
 
@@ -15,6 +16,7 @@ import org.firstinspires.ftc.teamcode.robots.RobotProfiles;
  *   approved (robots/<robot>/<Tag>Autos.java):  "RED Hive Side", "BLUE Hive Side"
  *   TEST routes (field/Routes.java):            "~RED Hive Side [nerd]"  (hidden with a "-comp" config)
  */
+@Disabled
 public final class AutoOpModes {
     public static final String GROUP_APPROVED = "auto";
     public static final String GROUP_TEST = "auto test";

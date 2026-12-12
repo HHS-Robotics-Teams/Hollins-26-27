@@ -21,6 +21,7 @@ import static org.firstinspires.ftc.teamcode.aProccedural.Constants.INTAKE_REVER
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.turret_Right_Pos;
 
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -28,7 +29,7 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import org.firstinspires.ftc.teamcode.Util.TeleOpDrive;
 import org.firstinspires.ftc.teamcode.aProccedural.Components;
 import org.firstinspires.ftc.teamcode.aProccedural.Input;
-
+@Disabled
 @TeleOp (name = "Scrim_Drive")
 public class ScrimBot extends OpMode {
 
