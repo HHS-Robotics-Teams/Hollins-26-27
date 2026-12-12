@@ -22,6 +22,7 @@ import org.firstinspires.ftc.teamcode.aProccedural.Constants;
 import org.firstinspires.ftc.teamcode.aProccedural.LauncherStateMachine;
 import org.firstinspires.ftc.teamcode.aProccedural.TurretStateMachine;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
+import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
 
 import java.util.List;
 
@@ -121,15 +122,28 @@ public class blueFlowerEightPlusPark extends OpMode {
 
         switch (autoState) {
             case WAIT_FOR_APRILTAG:
-                // Direct AprilTag detection check: if processor detects any valid AprilTag, flip flag to true
+                // Check specifically for Blue Audience AprilTag cluster (IDs 38-41 or "BLUE AUDIENCE")
                 if (aprilTagHelper != null) {
                     List<AprilTagDetection> detections = aprilTagHelper.getDetections();
                     if (detections != null && !detections.isEmpty()) {
-                        aprilTagDetected = true;
+                        for (AprilTagDetection detection : detections) {
+                            if (detection == null) continue;
+
+                            int tagId = -1;
+                            if (detection instanceof AprilTagSingleDetection) {
+                                tagId = ((AprilTagSingleDetection) detection).id;
+                            }
+                            String tagName = AprilTagMethod.name(detection);
+
+                            if ((tagId >= 38 && tagId <= 41) || tagName.toUpperCase().contains("BLUE AUDIENCE")) {
+                                aprilTagDetected = true;
+                                break;
+                            }
+                        }
                     }
                 }
 
-                // Proceed when AprilTag is detected or webcam null
+                // Proceed when Blue Audience AprilTag is detected or webcam null
                 if (aprilTagDetected || aprilTagHelper == null) {
                     autoState = AutoState.LAUNCH_INITIAL;
                     turretSM.setState(TurretStateMachine.State.GARDEN_AUTO);
@@ -201,7 +215,7 @@ public class blueFlowerEightPlusPark extends OpMode {
         // --- Telemetry Diagnostics ---
         telemetry.addData("Auto State", autoState);
         telemetry.addData("Match Time", "%.1f / 20.0s", matchTimer.seconds());
-        telemetry.addData("AprilTag Detected", aprilTagDetected);
+        telemetry.addData("AprilTag Detected (Blue Audience)", aprilTagDetected);
         telemetry.addData("Vision State", aprilTagHelper != null && aprilTagHelper.visionPortal != null ? aprilTagHelper.visionPortal.getCameraState() : "Null");
         telemetry.addData("Detections Count", aprilTagHelper != null && aprilTagHelper.getDetections() != null ? aprilTagHelper.getDetections().size() : 0);
         telemetry.addData("Visible Tag", aprilTagHelper != null && aprilTagHelper.getFirstTag() != null ? AprilTagMethod.describe(aprilTagHelper.getFirstTag()) : "None");

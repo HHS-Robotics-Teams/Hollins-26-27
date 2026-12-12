@@ -98,7 +98,7 @@ public class blueEightPlusPark extends OpMode {
         // 3. Move back to Flower and intake balls
         moveToFlower = drive.actionBuilder(new Pose2d(27, 18, Math.toRadians(-5)))
                 .afterDisp(0.1, runIntake)
-                .lineToX(34)
+                .lineToX(38)
                 .afterTime(1.0, offIntake)
                 .build();
 
@@ -108,11 +108,11 @@ public class blueEightPlusPark extends OpMode {
 //                .build();
 
         // 5. Move to Park location
-        moveToParkAction = drive.actionBuilder(new Pose2d(34, 13, Math.toRadians(-5)))
+        moveToParkAction = drive.actionBuilder(new Pose2d(38, 13, Math.toRadians(-5)))
                 .afterDisp(0,depollenatorUp)
                 .setTangent(-180)
 
-                .splineToLinearHeading(new Pose2d(10, 48, Math.toRadians(45)), Math.toRadians(90))
+                .splineToLinearHeading(new Pose2d(15, 48, Math.toRadians(45)), Math.toRadians(90))
                 .build();
     }
 
@@ -207,11 +207,10 @@ public class blueEightPlusPark extends OpMode {
                // boolean isDrivingToLaunch3 = moveToLaunch3.run(packet);
                 FtcDashboard.getInstance().sendTelemetryPacket(packet);
 
-//                if (!isDrivingToLaunch3) {
-//                    autoState = AutoState.LAUNCH_THIRD;
-//                    launcherSM.startVolleySequence(1440.0);
-//                }
-//                break;
+                    autoState = AutoState.LAUNCH_THIRD;
+                    launcherSM.startVolleySequence(1500);
+
+                break;
 
             case LAUNCH_THIRD:
                 launcherSM.update();

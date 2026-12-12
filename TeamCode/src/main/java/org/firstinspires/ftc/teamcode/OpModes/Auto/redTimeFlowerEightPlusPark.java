@@ -72,7 +72,7 @@ public class redTimeFlowerEightPlusPark extends OpMode {
         }
 
         // Red Flower Side Start Pose (62, -14, 180 degrees)
-        Pose2d startPose = new Pose2d(62, -14, Math.toRadians(180));
+        Pose2d startPose = new Pose2d(-62, -14, Math.toRadians(0));
         drive = new MecanumDrive(hardwareMap, startPose);
 
         launcherSM = new LauncherStateMachine();
@@ -84,13 +84,13 @@ public class redTimeFlowerEightPlusPark extends OpMode {
         // 1. Move to Red Flower location & intake
         moveToFlowerAction = drive.actionBuilder(startPose)
                 .afterDisp(0.1, runIntake)
-                .splineToLinearHeading(new Pose2d(56, -24, Math.toRadians(0)), Math.toRadians(-140))
+                .splineToLinearHeading(new Pose2d(-50, -30, Math.toRadians(180)), Math.toRadians(-140))
                 .afterTime(1.0, offIntake)
                 .build();
 
         // 2. Move to Red Park location
-        moveToParkAction = drive.actionBuilder(new Pose2d(56, -24, Math.toRadians(-90)))
-                .splineToLinearHeading(new Pose2d(48, -60, Math.toRadians(-90)), Math.toRadians(-135))
+        moveToParkAction = drive.actionBuilder(new Pose2d(-50, -30, Math.toRadians(-90)))
+                .splineToLinearHeading(new Pose2d(-48, -60, Math.toRadians(-90)), Math.toRadians(-135))
                 .build();
     }
 

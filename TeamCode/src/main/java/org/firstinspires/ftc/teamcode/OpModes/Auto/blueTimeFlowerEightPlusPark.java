@@ -22,6 +22,7 @@ import org.firstinspires.ftc.teamcode.aProccedural.Constants;
 import org.firstinspires.ftc.teamcode.aProccedural.LauncherStateMachine;
 import org.firstinspires.ftc.teamcode.aProccedural.TurretStateMachine;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
+import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
 
 import java.util.List;
 
@@ -72,7 +73,7 @@ public class blueTimeFlowerEightPlusPark extends OpMode {
         }
 
         // Blue Flower Side Start Pose (-62, -14, 180 degrees)
-        Pose2d startPose = new Pose2d(-62, -14, Math.toRadians(180));
+        Pose2d startPose = new Pose2d(62, 14, Math.toRadians(180));
         drive = new MecanumDrive(hardwareMap, startPose);
 
         launcherSM = new LauncherStateMachine();
@@ -84,12 +85,12 @@ public class blueTimeFlowerEightPlusPark extends OpMode {
         // 1. Move to Blue Flower location & intake
         moveToFlowerAction = drive.actionBuilder(startPose)
                 .afterDisp(0.1, runIntake)
-                .splineToLinearHeading(new Pose2d(-24, 56, Math.toRadians(90)), Math.toRadians(140))
+                .splineToLinearHeading(new Pose2d(24, 56, Math.toRadians(90)), Math.toRadians(140))
                 .afterTime(1.0, offIntake)
                 .build();
 
         // 2. Move to Blue Park location
-        moveToParkAction = drive.actionBuilder(new Pose2d(-24, 56, Math.toRadians(90)))
+        moveToParkAction = drive.actionBuilder(new Pose2d(24, 56, Math.toRadians(90)))
                 .splineToLinearHeading(new Pose2d(8, 60, Math.toRadians(45)), Math.toRadians(135))
                 .build();
     }
@@ -122,15 +123,28 @@ public class blueTimeFlowerEightPlusPark extends OpMode {
 
         switch (autoState) {
             case WAIT_FOR_APRILTAG:
-                // Direct AprilTag detection check: if processor detects any valid AprilTag, flip flag to true
+                // Check specifically for Blue Audience AprilTag cluster (IDs 38-41 or "BLUE AUDIENCE")
                 if (aprilTagHelper != null) {
                     List<AprilTagDetection> detections = aprilTagHelper.getDetections();
                     if (detections != null && !detections.isEmpty()) {
-                        aprilTagDetected = true;
+                        for (AprilTagDetection detection : detections) {
+                            if (detection == null) continue;
+
+                            int tagId = -1;
+                            if (detection instanceof AprilTagSingleDetection) {
+                                tagId = ((AprilTagSingleDetection) detection).id;
+                            }
+                            String tagName = AprilTagMethod.name(detection);
+
+                            if ((tagId >= 38 && tagId <= 41) || tagName.toUpperCase().contains("BLUE AUDIENCE")) {
+                                aprilTagDetected = true;
+                                break;
+                            }
+                        }
                     }
                 }
 
-                // Proceed when AprilTag is detected or webcam null
+                // Proceed when Blue Audience AprilTag is detected or webcam null
                 if (aprilTagDetected || aprilTagHelper == null) {
                     autoState = AutoState.LAUNCH_INITIAL;
                     turretSM.setState(TurretStateMachine.State.GARDEN_AUTO);
@@ -208,7 +222,7 @@ public class blueTimeFlowerEightPlusPark extends OpMode {
         // --- Telemetry Diagnostics ---
         telemetry.addData("Auto State", autoState);
         telemetry.addData("Match Time", "%.1f / 20.0s (15s Post-Launch Skip Check)", matchTimer.seconds());
-        telemetry.addData("AprilTag Detected", aprilTagDetected);
+        telemetry.addData("AprilTag Detected (Blue Audience)", aprilTagDetected);
         telemetry.addData("Vision State", aprilTagHelper != null && aprilTagHelper.visionPortal != null ? aprilTagHelper.visionPortal.getCameraState() : "Null");
         telemetry.addData("Detections Count", aprilTagHelper != null && aprilTagHelper.getDetections() != null ? aprilTagHelper.getDetections().size() : 0);
         telemetry.addData("Visible Tag", aprilTagHelper != null && aprilTagHelper.getFirstTag() != null ? AprilTagMethod.describe(aprilTagHelper.getFirstTag()) : "None");
