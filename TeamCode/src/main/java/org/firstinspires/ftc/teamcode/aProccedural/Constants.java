@@ -45,14 +45,14 @@ public class Constants {
     public static double launcher_kF = 0.000425; // Do not change 0.000420
 
     public static double turret_Power = 1;
-    public static double intake_Power = 0.75;
+    public static double intake_Power = 1;
     public static int feed_Roller_Power = 1;
 
     // Positions
     public static int turret_Min_Pos = 0;
     public static int turret_Auto_Garden = 10;
     public static int turret_Auto_Flower = -10;
-    public static int turret_Four_Plus_Eight_Tip_Two = 1300;
+    public static int turret_Four_Plus_Eight_Tip_Two = 1280;
 
     public static int turret_Left_Pos = -690;
     public static int turret_Right_Pos = 690;

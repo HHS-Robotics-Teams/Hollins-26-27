@@ -1,8 +1,8 @@
 package org.firstinspires.ftc.teamcode.OpModes.Auto;
 
-import static org.firstinspires.ftc.teamcode.aProccedural.Constants.autoRan;
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.auto_init;
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.blue_Auto_Ran;
+import static org.firstinspires.ftc.teamcode.aProccedural.Constants.depollenatorExtended;
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.reset_Motors;
 
 import com.acmerobotics.dashboard.FtcDashboard;
@@ -16,6 +16,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.MecanumDrive;
 import org.firstinspires.ftc.teamcode.Util.AprilTagHelper;
+import org.firstinspires.ftc.teamcode.Util.AprilTagMethod;
 import org.firstinspires.ftc.teamcode.aProccedural.Components;
 import org.firstinspires.ftc.teamcode.aProccedural.Constants;
 import org.firstinspires.ftc.teamcode.aProccedural.LauncherStateMachine;
@@ -70,8 +71,8 @@ public class blueFlowerEightPlusPark extends OpMode {
             aprilTagHelper = null;
         }
 
-        // Blue Flower Side Start Pose (-62, -14, 0 degrees)
-        Pose2d startPose = new Pose2d(-62, -14, Math.toRadians(180));
+        // Blue Flower Side Start Pose (-62, -14, 180 degrees)
+        Pose2d startPose = new Pose2d(62, 14, Math.toRadians(180));
         drive = new MecanumDrive(hardwareMap, startPose);
 
         launcherSM = new LauncherStateMachine();
@@ -83,13 +84,13 @@ public class blueFlowerEightPlusPark extends OpMode {
         // 1. Move to Blue Flower location & intake
         moveToFlowerAction = drive.actionBuilder(startPose)
                 .afterDisp(0.1, runIntake)
-                .splineToLinearHeading(new Pose2d(-24, 56, Math.toRadians(90)), Math.toRadians(140))
+                .splineToLinearHeading(new Pose2d(56, 24, Math.toRadians(0)), Math.toRadians(140))
                 .afterTime(1.0, offIntake)
                 .build();
 
         // 2. Move to Blue Park location
-        moveToParkAction = drive.actionBuilder(new Pose2d(-24, 56, Math.toRadians(90)))
-                .splineToLinearHeading(new Pose2d(8, 60, Math.toRadians(45)), Math.toRadians(135))
+        moveToParkAction = drive.actionBuilder(new Pose2d(56, 24, Math.toRadians(90)))
+                .splineToLinearHeading(new Pose2d(48, 60, Math.toRadians(90)), Math.toRadians(135))
                 .build();
     }
 
@@ -98,6 +99,7 @@ public class blueFlowerEightPlusPark extends OpMode {
         blue_Auto_Ran();
         matchTimer.reset();
         autoState = AutoState.WAIT_FOR_APRILTAG;
+        Components.operateDepollenator(depollenatorExtended = true);
     }
 
     @Override
@@ -110,7 +112,7 @@ public class blueFlowerEightPlusPark extends OpMode {
             }
         }
 
-        // Global 20-second match timeout check: if 20s elapsed and tag/hive has not been tipped/detected, immediately park
+        // Global 20-second match timeout check
         if (matchTimer.seconds() >= 20.0 && autoState != AutoState.MOVE_TO_PARK && autoState != AutoState.COMPLETE) {
             autoState = AutoState.MOVE_TO_PARK;
         }
@@ -119,26 +121,15 @@ public class blueFlowerEightPlusPark extends OpMode {
 
         switch (autoState) {
             case WAIT_FOR_APRILTAG:
-                // Check for Blue Audience AprilTag detection (IDs 38-41)
+                // Direct AprilTag detection check: if processor detects any valid AprilTag, flip flag to true
                 if (aprilTagHelper != null) {
                     List<AprilTagDetection> detections = aprilTagHelper.getDetections();
                     if (detections != null && !detections.isEmpty()) {
-                        for (AprilTagDetection detection : detections) {
-                            if (detection instanceof org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection) {
-                                int id = ((org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection) detection).id;
-                                if (id >= 38 && id <= 41) {
-                                    aprilTagDetected = true;
-                                    break;
-                                }
-                            } else {
-                                aprilTagDetected = true;
-                                break;
-                            }
-                        }
+                        aprilTagDetected = true;
                     }
                 }
 
-                // Strictly proceed when AprilTag is detected
+                // Proceed when AprilTag is detected or webcam null
                 if (aprilTagDetected || aprilTagHelper == null) {
                     autoState = AutoState.LAUNCH_INITIAL;
                     turretSM.setState(TurretStateMachine.State.GARDEN_AUTO);
@@ -179,6 +170,7 @@ public class blueFlowerEightPlusPark extends OpMode {
                 turretSM.update();
 
                 if (!launcherSM.isVolleySequenceActive()) {
+                    Components.operateDepollenator(depollenatorExtended = false);
                     autoState = AutoState.MOVE_TO_PARK;
                 }
                 break;
@@ -208,6 +200,9 @@ public class blueFlowerEightPlusPark extends OpMode {
         telemetry.addData("Auto State", autoState);
         telemetry.addData("Match Time", "%.1f / 20.0s", matchTimer.seconds());
         telemetry.addData("AprilTag Detected", aprilTagDetected);
+        telemetry.addData("Vision State", aprilTagHelper != null && aprilTagHelper.visionPortal != null ? aprilTagHelper.visionPortal.getCameraState() : "Null");
+        telemetry.addData("Detections Count", aprilTagHelper != null && aprilTagHelper.getDetections() != null ? aprilTagHelper.getDetections().size() : 0);
+        telemetry.addData("Visible Tag", aprilTagHelper != null && aprilTagHelper.getFirstTag() != null ? AprilTagMethod.describe(aprilTagHelper.getFirstTag()) : "None");
         telemetry.addData("Launcher State", launcherSM.getState());
         telemetry.addData("Turret Position", turretSM.getCurrentPosition());
         telemetry.update();

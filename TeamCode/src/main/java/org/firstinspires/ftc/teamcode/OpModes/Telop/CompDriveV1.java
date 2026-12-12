@@ -33,7 +33,7 @@ public class CompDriveV1 extends OpMode {
     @Override
     public void init() {
         Components.initComponents(hardwareMap);
-        reset_Motors();
+        //reset_Motors();
 
         input = new Input();
         launcherSM = new LauncherStateMachine();

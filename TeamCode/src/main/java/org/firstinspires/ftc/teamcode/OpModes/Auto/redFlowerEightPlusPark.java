@@ -1,7 +1,7 @@
 package org.firstinspires.ftc.teamcode.OpModes.Auto;
 
-import static org.firstinspires.ftc.teamcode.aProccedural.Constants.autoRan;
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.auto_init;
+import static org.firstinspires.ftc.teamcode.aProccedural.Constants.depollenatorExtended;
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.red_Auto_Ran;
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.reset_Motors;
 
@@ -10,13 +10,13 @@ import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 import com.acmerobotics.roadrunner.Action;
 import com.acmerobotics.roadrunner.InstantAction;
 import com.acmerobotics.roadrunner.Pose2d;
-import com.acmerobotics.roadrunner.Vector2d;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.MecanumDrive;
 import org.firstinspires.ftc.teamcode.Util.AprilTagHelper;
+import org.firstinspires.ftc.teamcode.Util.AprilTagMethod;
 import org.firstinspires.ftc.teamcode.aProccedural.Components;
 import org.firstinspires.ftc.teamcode.aProccedural.Constants;
 import org.firstinspires.ftc.teamcode.aProccedural.LauncherStateMachine;
@@ -66,13 +66,13 @@ public class redFlowerEightPlusPark extends OpMode {
 
         // Try initializing AprilTag webcam processor
         try {
-            aprilTagHelper = new AprilTagHelper(hardwareMap, "Webcam ");
+            aprilTagHelper = new AprilTagHelper(hardwareMap, "Webcam");
         } catch (Exception e) {
             aprilTagHelper = null;
         }
 
-        // Red Flower Side Start Pose (62, 14, 180 degrees)
-        Pose2d startPose = new Pose2d(62, 14, Math.toRadians(180));
+        // Red Flower Side Start Pose (62, -14, 180 degrees)
+        Pose2d startPose = new Pose2d(62, -14, Math.toRadians(180));
         drive = new MecanumDrive(hardwareMap, startPose);
 
         launcherSM = new LauncherStateMachine();
@@ -81,16 +81,16 @@ public class redFlowerEightPlusPark extends OpMode {
         turretSM.setState(TurretStateMachine.State.FORWARD);
 
         // --- Trajectories ---
-        // 1. Move to Flower location & intake
+        // 1. Move to Red Flower location & intake
         moveToFlowerAction = drive.actionBuilder(startPose)
                 .afterDisp(0.1, runIntake)
-                .splineToLinearHeading(new Pose2d(24, -56, Math.toRadians(-90)), Math.toRadians(-40))
+                .splineToLinearHeading(new Pose2d(56, -24, Math.toRadians(0)), Math.toRadians(-140))
                 .afterTime(1.0, offIntake)
                 .build();
 
-        // 2. Move to Park location
-        moveToParkAction = drive.actionBuilder(new Pose2d(24, -56, Math.toRadians(-90)))
-                .splineToLinearHeading(new Pose2d(-8, -60, Math.toRadians(-135)), Math.toRadians(-45))
+        // 2. Move to Red Park location
+        moveToParkAction = drive.actionBuilder(new Pose2d(56, -24, Math.toRadians(-90)))
+                .splineToLinearHeading(new Pose2d(48, -60, Math.toRadians(-90)), Math.toRadians(-135))
                 .build();
     }
 
@@ -99,6 +99,7 @@ public class redFlowerEightPlusPark extends OpMode {
         red_Auto_Ran();
         matchTimer.reset();
         autoState = AutoState.WAIT_FOR_APRILTAG;
+        Components.operateDepollenator(depollenatorExtended = true);
     }
 
     @Override
@@ -111,7 +112,7 @@ public class redFlowerEightPlusPark extends OpMode {
             }
         }
 
-        // Global 20-second match timeout check: if 20s elapsed and tag/hive has not been tipped/detected, immediately park
+        // Global 20-second match timeout check
         if (matchTimer.seconds() >= 20.0 && autoState != AutoState.MOVE_TO_PARK && autoState != AutoState.COMPLETE) {
             autoState = AutoState.MOVE_TO_PARK;
         }
@@ -120,26 +121,15 @@ public class redFlowerEightPlusPark extends OpMode {
 
         switch (autoState) {
             case WAIT_FOR_APRILTAG:
-                // Check for Red Audience AprilTag detection (IDs 34-37)
+                // Direct AprilTag detection check: if processor detects any valid AprilTag, flip flag to true
                 if (aprilTagHelper != null) {
                     List<AprilTagDetection> detections = aprilTagHelper.getDetections();
                     if (detections != null && !detections.isEmpty()) {
-                        for (AprilTagDetection detection : detections) {
-                            if (detection instanceof org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection) {
-                                int id = ((org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection) detection).id;
-                                if (id >= 34 && id <= 37) {
-                                    aprilTagDetected = true;
-                                    break;
-                                }
-                            } else {
-                                aprilTagDetected = true;
-                                break;
-                            }
-                        }
+                        aprilTagDetected = true;
                     }
                 }
 
-                // Strictly proceed when AprilTag is detected (no 3s timeout)
+                // Proceed when AprilTag is detected or webcam null
                 if (aprilTagDetected || aprilTagHelper == null) {
                     autoState = AutoState.LAUNCH_INITIAL;
                     turretSM.setState(TurretStateMachine.State.GARDEN_AUTO);
@@ -180,6 +170,7 @@ public class redFlowerEightPlusPark extends OpMode {
                 turretSM.update();
 
                 if (!launcherSM.isVolleySequenceActive()) {
+                    Components.operateDepollenator(depollenatorExtended = false);
                     autoState = AutoState.MOVE_TO_PARK;
                 }
                 break;
@@ -209,6 +200,9 @@ public class redFlowerEightPlusPark extends OpMode {
         telemetry.addData("Auto State", autoState);
         telemetry.addData("Match Time", "%.1f / 20.0s", matchTimer.seconds());
         telemetry.addData("AprilTag Detected", aprilTagDetected);
+        telemetry.addData("Vision State", aprilTagHelper != null && aprilTagHelper.visionPortal != null ? aprilTagHelper.visionPortal.getCameraState() : "Null");
+        telemetry.addData("Detections Count", aprilTagHelper != null && aprilTagHelper.getDetections() != null ? aprilTagHelper.getDetections().size() : 0);
+        telemetry.addData("Visible Tag", aprilTagHelper != null && aprilTagHelper.getFirstTag() != null ? AprilTagMethod.describe(aprilTagHelper.getFirstTag()) : "None");
         telemetry.addData("Launcher State", launcherSM.getState());
         telemetry.addData("Turret Position", turretSM.getCurrentPosition());
         telemetry.update();

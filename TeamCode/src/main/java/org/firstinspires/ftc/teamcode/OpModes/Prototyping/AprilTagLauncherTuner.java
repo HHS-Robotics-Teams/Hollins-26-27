@@ -196,8 +196,13 @@ public class AprilTagLauncherTuner extends OpMode {
         AprilTagDetection selectedTag = null;
 
         if (detections != null && !detections.isEmpty()) {
+            AprilTagDetection fallbackTag = null;
             for (AprilTagDetection detection : detections) {
                 if (detection == null || detection.ftcPose == null) continue;
+
+                if (fallbackTag == null) {
+                    fallbackTag = detection;
+                }
 
                 int tagId = -1;
                 if (detection instanceof AprilTagSingleDetection) {
@@ -207,12 +212,12 @@ public class AprilTagLauncherTuner extends OpMode {
                 String tagName = AprilTagMethod.name(detection);
 
                 if (redAuto) {
-                    if ((tagId >= 30 && tagId <= 37) || tagName.startsWith("RED")) {
+                    if ((tagId >= 30 && tagId <= 37) || tagName.toUpperCase().startsWith("RED")) {
                         selectedTag = detection;
                         break;
                     }
                 } else if (blueAuto) {
-                    if ((tagId >= 38 && tagId <= 45) || tagName.startsWith("BLUE")) {
+                    if ((tagId >= 38 && tagId <= 45) || tagName.toUpperCase().startsWith("BLUE")) {
                         selectedTag = detection;
                         break;
                     }
@@ -220,6 +225,10 @@ public class AprilTagLauncherTuner extends OpMode {
                     selectedTag = detection;
                     break;
                 }
+            }
+
+            if (selectedTag == null) {
+                selectedTag = fallbackTag;
             }
         }
 

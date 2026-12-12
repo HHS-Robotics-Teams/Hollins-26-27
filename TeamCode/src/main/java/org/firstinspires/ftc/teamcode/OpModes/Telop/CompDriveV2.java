@@ -1,8 +1,5 @@
 package org.firstinspires.ftc.teamcode.OpModes.Telop;
 
-import static org.firstinspires.ftc.teamcode.aProccedural.Components.depollenatorLeft;
-import static org.firstinspires.ftc.teamcode.aProccedural.Components.depollenatorRight;
-import static org.firstinspires.ftc.teamcode.aProccedural.Components.intakeLift;
 import static org.firstinspires.ftc.teamcode.aProccedural.Components.launcher;
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.autoEndPose;
 import static org.firstinspires.ftc.teamcode.aProccedural.Constants.blueAuto;
@@ -177,8 +174,13 @@ public class CompDriveV2 extends OpMode {
         AprilTagDetection selectedTag = null;
 
         if (detections != null && !detections.isEmpty()) {
+            AprilTagDetection fallbackTag = null;
             for (AprilTagDetection detection : detections) {
                 if (detection == null || detection.ftcPose == null) continue;
+
+                if (fallbackTag == null) {
+                    fallbackTag = detection;
+                }
 
                 int tagId = -1;
                 if (detection instanceof AprilTagSingleDetection) {
@@ -189,12 +191,12 @@ public class CompDriveV2 extends OpMode {
 
                 // Alliance AprilTag Filter using redAuto / blueAuto flags
                 if (redAuto) {
-                    if ((tagId >= 30 && tagId <= 37) || tagName.startsWith("RED")) {
+                    if ((tagId >= 30 && tagId <= 37) || tagName.toUpperCase().startsWith("RED")) {
                         selectedTag = detection;
                         break;
                     }
                 } else if (blueAuto) {
-                    if ((tagId >= 38 && tagId <= 45) || tagName.startsWith("BLUE")) {
+                    if ((tagId >= 38 && tagId <= 45) || tagName.toUpperCase().startsWith("BLUE")) {
                         selectedTag = detection;
                         break;
                     }
@@ -202,6 +204,10 @@ public class CompDriveV2 extends OpMode {
                     selectedTag = detection;
                     break;
                 }
+            }
+
+            if (selectedTag == null) {
+                selectedTag = fallbackTag;
             }
         }
 
