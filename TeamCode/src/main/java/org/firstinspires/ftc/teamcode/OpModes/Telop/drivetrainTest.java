@@ -13,6 +13,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 
+
 import org.firstinspires.ftc.robotcore.internal.camera.delegating.DelegatingCaptureSequence;
 import org.firstinspires.ftc.teamcode.aProccedural.Components;
 import org.firstinspires.ftc.teamcode.aProccedural.Input;
@@ -37,14 +38,14 @@ public class drivetrainTest extends OpMode {
         input.pollGamepad(gamepad1);
 
         // Drivetrain
-        double y= gamepad1.left_stick_y;
-        double x= -gamepad1.left_stick_x;
-        double rx= -gamepad1.right_stick_x;
+        double y = gamepad1.left_stick_y;
+        double x = -gamepad1.left_stick_x;
+        double rx = -gamepad1.right_stick_x;
 
-        leftFront.setPower(y+x+rx);
-        leftRear.setPower(y-x+rx);
-        rightFront.setPower(y-x-rx);
-        rightRear.setPower(y+x-rx);
+        leftFront.setPower(y + x + rx);
+        leftRear.setPower(y - x + rx);
+        rightFront.setPower(y - x - rx);
+        rightRear.setPower(y + x - rx);
 
     }
 }

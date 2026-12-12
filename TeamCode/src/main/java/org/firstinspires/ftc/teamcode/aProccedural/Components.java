@@ -40,6 +40,8 @@ public class Components {
 
         spindexer = hardwareMap.get(DcMotor.class,"spindexer");
         spindexer.setDirection(DcMotorSimple.Direction.REVERSE);
+        // Next line ensures the wheels hold back the pollen when not launching
+        spindexer.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         spindexer.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
         launcher = hardwareMap.get(DcMotorEx.class,"launcher");

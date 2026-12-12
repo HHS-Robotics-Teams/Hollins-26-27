@@ -102,7 +102,7 @@ public class M1_Telop extends OpMode {
                 launcher.setVelocity(lowSpeed);
 
                 // Press X to start spinning up for launch
-                if (input.x.down()) {
+                if (input.square.down()) {
                     launchState = LaunchState.SPIN_UP;
                 }
                 break;
@@ -128,7 +128,7 @@ public class M1_Telop extends OpMode {
                 telemetry.addData("Launcher Status", "LAUNCHING!");
 
                 // Return to IDLE when X is released or stopped
-                if (input.x.up()) {
+                if (input.square.up()) {
                     launcher.setVelocity(0);
                     intakeTest.setAllIntake(0);
                     spindexer.setPower(0);
